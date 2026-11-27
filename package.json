@@ -1,0 +1,46 @@
+{
+  "name": "stock-monitor",
+  "version": "0.1.0",
+  "description": "Stock monitor for Alpaca: desktop app and web version from one codebase",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build:web": "vite build",
+    "preview:web": "vite preview",
+    "dev:desktop": "concurrently -k -n vite,electron \"vite\" \"wait-on tcp:5173 && cross-env ELECTRON_DEV=1 electron .\"",
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder --win",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "cross-env": "^7.0.3",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.0",
+    "wait-on": "^8.0.0"
+  },
+  "build": {
+    "appId": "com.local.stockmonitor",
+    "productName": "Stock Monitor",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

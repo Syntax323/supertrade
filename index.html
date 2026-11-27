@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Monitor</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">Stock Monitor<small id="sub">Alpaca paper account</small></div>
+  <div class="metric"><div class="l">Portfolio value</div><div class="v num" id="pv">—</div></div>
+  <div class="metric"><div class="l">Today</div><div class="v num" id="pd">—</div></div>
+  <div class="right"><div id="mkt" style="font-size:12px;white-space:nowrap"></div><div id="rpm" class="mu num" style="font-size:12px;white-space:nowrap" title="Alpaca REST requests made in the last 60 seconds (the live websocket is not counted)"></div><div id="status" role="status" aria-live="polite"></div><button class="btn" id="menubtn" aria-label="Menu" aria-haspopup="dialog" title="Menu">☰</button></div>
+</header>
+<div class="tabs" role="tablist">
+  <button class="on" data-tab="holdings" role="tab">Holdings</button>
+  <button data-tab="charts" role="tab">Charts</button>
+  <button data-tab="heatmap" role="tab">Heatmap</button>
+  <button data-tab="news" role="tab">News</button>
+  <button data-tab="screener" role="tab">Screener</button>
+  <div class="tick" id="tick" hidden><span class="tlab">MOVERS</span><div class="tvp"><div class="ttrack" id="ttrack"></div></div></div>
+  <div class="tr"><select id="splitsel" aria-label="Tab shown on the right" hidden><option value="holdings">Holdings</option><option value="charts">Charts</option><option value="heatmap">Heatmap</option><option value="news">News</option><option value="screener">Screener</option></select><button class="splitbtn" id="splitbtn" title="Show two tabs side by side">◫ Split</button><button class="splitbtn" id="winbtn" title="Open this page in a new window (for another monitor)">⧉ Window</button></div>
+</div>
+
+<main>
+<section class="pane on" id="t-holdings">
+  <div class="cards" id="cards"></div>
+  <div class="panel">
+    <div class="bar"><strong>Positions</strong><button class="btn pri" id="refresh">Refresh</button></div>
+    <div class="wrap"><table id="pos"></table></div>
+  </div>
+
+  <h2>Portfolio value</h2>
+  <div class="panel"><div class="bar"><div><div class="num" id="pvnow" style="font-size:22px">—</div><div class="sub" id="pvsub"></div></div><div class="ranges" id="pvr"></div></div><div class="pvwrap"><canvas id="pvcv"></canvas></div></div>
+
+  <h2>Add a transaction</h2>
+  <div class="panel">
+    <form id="orderform">
+      <label class="led">Date<input name="date" type="date"></label>
+      <label class="sy">Symbol<input name="symbol" placeholder="AAPL" required autocapitalize="characters"></label>
+      <label>Side<select name="side"><option>Buy</option><option>Sell</option></select></label>
+      <label class="tr">Shares<input name="qty" type="number" step="any" min="0" required></label>
+      <label class="am">Amount<input name="amount" type="number" step="any" min="0"></label>
+      <label class="led tr">Price per share<input name="price" type="number" step="any" min="0"></label>
+      <label class="led tr">Fee<input name="fee" type="number" step="any" min="0" value="0"></label>
+      <label class="alp">Order type<select name="type"><option>Market</option><option>Limit</option></select></label>
+      <label class="alp">Limit price<input name="limit" type="number" step="any" min="0" disabled></label>
+      <label class="alp">Time in force<select name="tif"><option value="day">Day</option><option value="gtc">Good till canceled</option></select></label>
+      <button class="btn pri" type="submit" id="submitbtn">Place order</button>
+    </form>
+    <div id="orderr"></div>
+    <div class="sub led">Past trades: enter the date and the price you paid or received. Dividends, deposits and withdrawals just need a date and an amount.</div>
+  </div>
+
+  <div class="bar" style="margin-top:22px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Transactions</h2><input id="txq" placeholder="Search transactions" aria-label="Search transactions" style="width:200px"><span class="sub" id="txn" style="margin:0"></span></div><div class="led"><button class="btn" id="imp">Import CSV</button> <button class="btn" id="exp">Export CSV</button> <button class="btn" id="divs" title="Looks up cash dividends and stock splits for the symbols in your ledger">Fetch dividends &amp; splits</button><input type="file" id="file" accept=".csv,text/csv" hidden></div></div>
+  <div class="panel"><div class="wrap"><table id="ords"></table></div></div>
+
+  <h2>Allocation</h2>
+  <div class="panel pie"><div id="allocbar"></div><div id="pieleg"></div></div>
+</section>
+
+<section class="pane" id="t-news">
+  <div class="hmbar">
+    <div class="seg" id="nsrc"><button data-s="yahoo">Yahoo Finance</button><button data-s="alpaca">Alpaca (Benzinga)</button><a class="seglink" href="https://finance.yahoo.com/topic/yahoo-finance-originals/" target="_blank" rel="noopener noreferrer" title="Opens Yahoo Finance Originals in a new tab">Yahoo page ↗</a></div>
+    <div class="hmbar" id="nscopewrap" style="margin:0">
+      <div class="seg" id="nscope"><button data-c="mkt">Market</button><button data-c="hold">My holdings</button><button data-c="sym">Symbols</button></div>
+      <input id="nsym" placeholder="AAPL, NVDA" aria-label="News symbols" style="width:170px" hidden>
+      <button class="btn" id="nref">Refresh</button>
+    </div>
+    <span class="sub" id="nnote" style="margin:0"></span>
+  </div>
+  <div id="newslist"></div>
+  
+</section>
+
+<section class="pane" id="t-screener">
+  <div class="cards" id="schi"></div>
+  <div class="hmbar">
+    <div class="seg" id="scpre"><button data-p="all">All</button><button data-p="gain">Gainers</button><button data-p="loss">Losers</button><button data-p="active">Most active</button><button data-p="m1">1M leaders</button><button data-p="ytd">YTD leaders</button></div>
+    <input id="scq" placeholder="Search symbol or industry" aria-label="Search" style="width:190px">
+    <select id="scsec" aria-label="Sector"></select><select id="sccap" aria-label="Market cap"></select>
+    <input id="scp1" type="number" min="0" placeholder="Min price" aria-label="Minimum price" style="width:100px"><input id="scp2" type="number" min="0" placeholder="Max price" aria-label="Maximum price" style="width:100px">
+    <button class="btn" id="scref">Refresh</button><span class="sub" id="sccnt" style="margin:0"></span>
+  </div>
+  <div class="panel" style="padding:0;flex:1;min-height:200px;display:flex;flex-direction:column"><div class="wrap" style="flex:1;min-height:0;overflow:auto"><table id="sctbl"></table></div></div>
+  <div class="sub">Prices and volume come from Alpaca’s free IEX feed (volume is IEX-only). Sector and market cap come from a built-in list, so they are approximate and not live.</div>
+</section>
+
+<section class="pane" id="t-heatmap">
+  <div class="hmbar">
+    <div class="seg" id="hmsrc"><button data-s="hold">My holdings</button><button data-s="mkt">Market</button></div>
+    <div class="hmbar" id="hmctl" style="margin:0" hidden>
+      <div class="seg" id="hmuni"><button data-u="sectors">Sectors</button><button data-u="active">Most active</button><button data-u="movers">Movers</button><button data-u="watch">Watchlist</button></div>
+      <div class="seg" id="hmsize"><button data-z="cap">Size: market cap</button><button data-z="dv">Size: dollar volume</button><button data-z="eq">Size: equal</button></div>
+      <button class="btn" id="hmref">Refresh</button>
+    </div>
+  </div>
+  <div id="hmwatch" hidden><input id="hmwl" placeholder="AAPL, MSFT, NVDA" aria-label="Watchlist symbols"><button class="btn" id="hmwlsave">Update</button></div>
+  <div class="panel" style="padding:0"><div id="hmbox"></div></div>
+  <div class="hmleg"><span>−3%</span><i></i><span>+3%</span><span style="margin-left:14px" id="hmnote"></span></div>
+</section>
+
+<section class="pane" id="t-charts">
+  <div id="ctools" role="toolbar" aria-label="Chart tools">
+    <div class="dd"><button class="btn" id="dbtn" aria-haspopup="menu" aria-expanded="false"></button><div class="ddm" id="dmenu" role="menu" hidden></div></div>
+    <button class="btn on" id="dmag" title="Snap drawing points to the nearest bar's open, high, low or close">Magnet</button>
+    <button class="btn" id="dundo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="btn" id="dredo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+    <button class="btn" id="dclear" title="Remove every drawing on the selected chart's symbol">Clear drawings</button>
+    <button class="btn" id="ibtn" aria-haspopup="dialog" aria-expanded="false" title="Indicators for the selected chart"></button>
+    <span id="tinfo"></span>
+  </div>
+  <div class="panel" id="chartbox">
+    <div class="ch-head">
+      <div><div id="csym" style="font-size:16px;font-weight:700">Pick a symbol</div><div class="big num" id="cprice"></div></div>
+      <div class="ctl"><button class="btn" id="mcgo" title="Multi-chart view (up to 20 charts)" aria-label="Multi-chart view">▦</button><div class="ranges" id="ctype"><button class="btn" data-t="line">Line</button><button class="btn" data-t="candle">Candles</button></div><div class="ranges" id="ivl"></div><div class="ranges" id="ranges"></div><button class="btn" id="cvreset" title="Reset view (R)" aria-label="Reset view">↺</button></div>
+    </div>
+    <div class="cvwrap"><canvas id="cv"></canvas></div>
+    <div class="stats" id="cstats"></div>
+  </div>
+  <aside class="panel">
+    <input id="q" placeholder="Search a company or symbol" aria-label="Search symbols" autocomplete="off">
+    <div class="list" id="results"></div>
+    <div class="sub">Holdings</div>
+    <div class="list" id="side"></div>
+  </aside>
+  <div id="mcwrap">
+    <div class="hmbar">
+      <button class="btn" id="mcback" title="Back to a single chart" aria-label="Back to a single chart">▢ Single chart</button>
+      <label style="flex-direction:row;align-items:center;gap:6px">Layout<select id="mclay"></select></label>
+      <label style="flex-direction:row;align-items:center;gap:6px">All charts<select id="mcallr" aria-label="Range for all charts"></select><select id="mcalli" aria-label="Candle time frame for all charts"></select><select id="mcalls" aria-label="Style for all charts"></select></label>
+      <span id="mctools"></span>
+    </div>
+    <div id="mcgrid"></div>
+    <datalist id="mcsyms"></datalist>
+  </div>
+</section>
+<div id="splitbar" role="separator" aria-orientation="vertical" aria-label="Resize the split panes" title="Drag to resize · double-click to reset"></div>
+</main>
+<div id="menuback"></div>
+<div id="menu" role="dialog" aria-label="Menu">
+  <div class="mhd"><b>Menu</b><button class="x" id="menux" aria-label="Close menu">✕</button></div>
+  <div class="msec"><h3>Starting cash</h3>
+    <div class="sub" style="margin:0">What your ledger started with. Cash is this plus deposits and dividends, minus purchases.</div>
+    <div class="mrow"><input id="mcash" type="number" step="any" min="0" aria-label="Starting cash"><button class="btn pri" id="mcashsave">Save</button></div>
+    <div class="sub" id="mcashmsg" style="margin:0"></div></div>
+  <div class="msec"><h3>Alpaca API keys</h3>
+    <label>Key ID<input id="mkid" autocomplete="off" spellcheck="false"></label>
+    <label>Secret<input id="mksec" type="password" autocomplete="off" spellcheck="false"></label>
+    <div class="mrow"><button class="btn pri" id="mkeysave">Save keys</button></div>
+    <div class="sub" id="mkeymsg" style="margin:0"></div></div>
+  <div class="msec"><h3>Market bells</h3>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mbell" style="width:auto"> Ring the NYSE opening and closing bell</label>
+    <div class="mrow"><button class="btn" id="mbelltest">Test sound</button></div>
+    <div class="sub" style="margin:0">Plays at 9:30 AM and 4:00 PM ET (1:00 PM on early-close days) while the app is open.</div></div>
+  <div class="msec"><h3>Another monitor</h3>
+    <div class="sub" style="margin:0">Opens this page in a new window showing a tab that isn’t on screen. Each window polls Alpaca on its own, and only one can hold the live trade stream.</div>
+    <div class="mrow"><button class="btn" id="menuwin">Open in a new window</button></div></div>
+  <div class="msec"><h3>Documentation</h3><div class="mrow"><button class="btn" id="menudocs">Open documentation</button></div></div>
+</div>
+<div id="imodal" hidden><div class="imbox" role="dialog" aria-label="Indicators">
+  <div class="imhd"><b>Indicators</b><span id="itarget"></span><button class="x" id="imx" aria-label="Close">✕</button></div>
+  <div class="imbd"><div class="imcol"><div id="irows"></div></div><div class="imcol"><h4>On the chart</h4><div id="ilist"></div></div></div>
+</div></div>
+<dialog id="impdlg"></dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
