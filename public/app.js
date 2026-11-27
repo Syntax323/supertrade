@@ -2232,7 +2232,7 @@ async function tickLoad(force){
   }catch(e){}
   T.loading=false;tickRender();
 }
-$('#tick').onclick=e=>{const t=e.target.closest('[data-sym]');if(t){showTab('charts');pick(t.dataset.sym)}};
+$('#tick').onclick=e=>{const t=e.target.closest('[data-sym]');if(t){showTab('charts');if(S.multi){S.fromMulti=false;setMulti(false)}pick(t.dataset.sym)}};
 setInterval(()=>{if(!document.hidden&&S.mkt.s!=='closed')tickLoad(true)},12e4);
 
 /* ---------- Screener tab ---------- */

@@ -231,3 +231,6 @@ main.split #splitbar{display:block}
 .irow .btn{white-space:nowrap}
 
 button:focus,button:focus-visible{outline:none}
+
+body{-webkit-user-select:none;user-select:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
