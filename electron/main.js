@@ -105,16 +105,39 @@ function createWindow() {
     queueWrite();
   });
   win.loadURL(DEV_URL || 'app://local/index.html');
-  // "Open in a new window" (window.open) stays inside the app; every other link opens in the default browser.
-  win.webContents.setWindowOpenHandler(({ url }) => {
+}
+
+// "Open in a new window" (window.open) stays inside the app; every other link opens in the default browser.
+// Applies to every window, and the documentation window is a single one that gets focused instead of duplicated.
+let docsWin = null;
+app.on('web-contents-created', (_e, wc) => {
+  if (wc.getType() !== 'window') return;
+  wc.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('app://') || (DEV_URL && url.startsWith(DEV_URL))) {
       const docs = /docs\.html/.test(url);
+      if (docs && docsWin && !docsWin.isDestroyed()) {
+        if (docsWin.isMinimized()) docsWin.restore();
+        docsWin.show(); docsWin.focus();
+        return { action: 'deny' };
+      }
       return { action: 'allow', overrideBrowserWindowOptions: { width: docs ? 980 : 1500, height: docs ? 900 : 950, autoHideMenuBar: true, backgroundColor: '#000000', webPreferences: PREFS } };
     }
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-}
+  wc.on('did-create-window', (w, { url }) => {
+    if (/docs\.html/.test(url)) { docsWin = w; w.on('closed', () => { if (docsWin === w) docsWin = null; }); }
+  });
+});
+
+// One documentation window: opening it again closes the old one and opens a fresh one.
+ipcMain.on('docs:open', () => {
+  if (docsWin && !docsWin.isDestroyed()) docsWin.destroy();
+  docsWin = new BrowserWindow({ width: 980, height: 900, autoHideMenuBar: true, backgroundColor: '#000000', title: 'Stock Monitor documentation', webPreferences: PREFS });
+  const w = docsWin;
+  w.on('closed', () => { if (docsWin === w) docsWin = null; });
+  w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'docs.html');
+});
 
 app.whenReady().then(() => {
   dataFile = path.join(app.getPath('userData'), 'store.json');

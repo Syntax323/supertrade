@@ -2344,7 +2344,7 @@ function openWindow(){
   if(!w)status('Your browser blocked the new window. Allow pop-ups for this page.');
 }
 $('#winbtn').onclick=openWindow;
-$('#menudocs').onclick=()=>{menuOpen(false);window.open('docs.html','docs','popup=yes,width=980,height=900')};
+$('#menudocs').onclick=()=>{menuOpen(false);if(PLAT.openDocs){PLAT.openDocs();return}const w=window.open('docs.html','docs','popup=yes,width=980,height=900');if(w&&w.focus)w.focus()};
 $('#menuwin').onclick=()=>{menuOpen(false);openWindow()};
 
 /* ---------- Draggable divider for the split view ---------- */
