@@ -7,7 +7,11 @@ nav h1{font-size:15px;margin:0 0 12px}nav a{display:block;padding:6px 8px;color:
 main{padding:24px 32px 80px;max-width:820px}section{margin-bottom:34px;scroll-margin-top:16px}h2{font-size:18px;margin:0 0 8px;border-bottom:1px solid var(--ln);padding-bottom:6px}
 p,li{color:#c8c8c8}ul{padding-left:20px}b{color:var(--tx)}kbd{border:1px solid #3a3a3a;border-radius:4px;padding:0 5px;font-size:12px}
 @media(max-width:700px){body{display:block}nav{position:static;width:auto;height:auto;border:0}main{padding:16px}}
-</style></head><body><nav><h1>Documentation</h1><a href="#s0">Getting around</a><a href="#s1">Charts: zoom, pan, ranges</a><a href="#s2">Multichart</a><a href="#s3">Drawing tools</a><a href="#s4">Hotkeys</a><a href="#s5">Alpaca API: what is used</a><a href="#s6">Ledger and CSV</a><a href="#s7">Indicators: how to read them</a></nav><main><section id="s0"><h2>Getting around</h2>
+nav input{width:100%;margin:0 0 6px;padding:7px 9px;background:#0d0d0d;border:1px solid #3a3a3a;color:var(--tx);font:inherit;border-radius:6px}
+nav input:focus{outline:1px solid var(--ac)}.qn{color:var(--mu);font-size:12px;margin:0 0 8px;min-height:16px}
+mark{background:#ffd24a;color:#000;border-radius:2px;padding:0 1px}nav a[hidden],section[hidden]{display:none}
+main h3{font-size:15px;margin:18px 0 4px;color:#fff}
+</style></head><body><nav><h1>Documentation</h1><input id="q" type="search" placeholder="Search docs  ( / )" aria-label="Search the documentation" autocomplete="off" spellcheck="false"><div id="qn" class="qn"></div><a href="#s0">Getting around</a><a href="#s1">Charts: zoom, pan, ranges</a><a href="#s2">Multichart</a><a href="#s3">Drawing tools</a><a href="#s4">Hotkeys</a><a href="#s5">Alpaca API: what is used</a><a href="#accounts">Accounts</a><a href="#trading">Trading panel</a><a href="#s6">Ledger and CSV</a><a href="#s7">Indicators: how to read them</a></nav><main><section id="s0"><h2>Getting around</h2>
       <ul><li><b>Holdings</b>: positions, allocation, portfolio value chart, transactions. Add trades, dividends, deposits, withdrawals and splits above Transactions. Import or export a TradingView-style CSV.</li>
       <li><b>Charts</b>: one symbol with the holdings and search on the right. The ▦ button opens the multichart.</li>
       <li><b>Heatmap</b>, <b>News</b> and <b>Screener</b> are market-wide views. The movers ticker in the tab bar scrolls the biggest moves.</li>
@@ -26,6 +30,8 @@ p,li{color:#c8c8c8}ul{padding-left:20px}b{color:var(--tx)}kbd{border:1px solid #
       <ul><li><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Z</kbd> undo (drawings, Clear, indicators). <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo.</li>
       <li><kbd>Esc</kbd> back to the cursor, cancels a drawing in progress, deselects, closes the Indicators window.</li>
       <li><kbd>1</kbd> Holdings, <kbd>2</kbd> Charts, <kbd>3</kbd> Heatmap, <kbd>4</kbd> News, <kbd>5</kbd> Screener (the number row). <kbd>Q</kbd> goes to the previous tab and <kbd>E</kbd> to the next, wrapping around.</li>
+      <li><kbd>T</kbd> opens or closes the Trading panel (paper accounts only).</li>
+      <li><kbd>L</kbd> opens the Learning window (what each trade and order type means).</li>
       <li><kbd>S</kbd> turns split view on or off. <kbd>W</kbd> opens the app in a new window on a tab that isn&rsquo;t on screen. <kbd>D</kbd> opens this documentation.</li>
       <li><kbd>Tab</kbd> does nothing unless you are typing in a box, so it won&rsquo;t jump the highlight between buttons. Inside a form it still moves between the boxes.</li>
       <li>These single-key shortcuts are ignored while you are typing in a box.</li>
@@ -42,8 +48,28 @@ p,li{color:#c8c8c8}ul{padding-left:20px}b{color:var(--tx)}kbd{border:1px solid #
       <li><b>data /v1beta1/screener</b> (movers, most active) and <b>/v1beta1/news</b> can be limited on the free plan; the page says when they fail.</li>
       <li><b>Live stream</b> (websocket, trades): one connection per account. On desktop a single connection is shared by every window of the app and it only subscribes to the symbols the windows are showing. In a browser each tab opens its own, and the free plan allows one.</li></ul>
       <p><b>Rate:</b> the free plan allows 200 requests a minute. The counter at the top shows the last 60 seconds. Holdings refresh every 30 s in regular hours and every 60 s in pre/after-hours, and nothing is requested while the market is closed. Chart bars are cached (15 s intraday, 10 min daily).</p>
-      <p><b>Indicators and drawings cost no requests</b>: they are worked out from bars already loaded.</p></section><section id="s6"><h2>Ledger and CSV</h2>
-      <p>Your ledger is saved by the app (a file in your user folder on desktop, the browser’s local storage on the web) and is priced with Alpaca data. Cost per share uses the average-cost method. Exports match TradingView’s format, with a <b>$CASH,Starting Balance</b> row. Export now and then as a backup.</p></section><section id="s7"><h2>Indicators: how to read them</h2>
+      <p><b>Indicators and drawings cost no requests</b>: they are worked out from bars already loaded.</p></section><section id="accounts"><h2>Accounts: ledgers, paper and live</h2>
+      <p>The <b>☰ menu</b> starts with an Accounts section, in three groups. Each group header has a <b>+</b> on the right to add one. Click a row to switch to it; hover a row to rename it (✎) or delete it (✕, then click &ldquo;Sure?&rdquo;). The app remembers the account you were on.</p>
+      <ul><li><b>Ledgers (no trading built in):</b> your own record of trades, priced with Alpaca data. Every ledger has its own trades and starting cash. The + asks for a name and starting cash. See <em>Ledger and CSV</em>.</li>
+      <li><b>Paper trading:</b> an Alpaca paper account with simulated money. These accounts have the <b>Trade</b> panel (below).</li>
+      <li><b>Live trading:</b> real money. Not built into the app yet, so the + there only says so.</li></ul>
+      <p><b>How to add a paper trading account:</b></p>
+      <ol><li>Sign in at Alpaca, switch the dashboard to <b>Paper Trading</b>, and generate API keys there (a key ID and a secret). The secret is shown once, so copy it right away. Each paper account has its own pair.</li>
+      <li>In the app press <b>☰</b>, then <b>+</b> next to <b>Paper trading</b>.</li>
+      <li>Type a name, paste the paper key ID and secret, and press <b>Add paper account</b>. It becomes the active account straight away.</li></ol>
+      <p>The first paper row, <b>Alpaca paper</b>, uses the keys in the &ldquo;Alpaca API keys&rdquo; box of the menu; those keys are also used for prices, search and charts for every account. Extra paper accounts use their own keys only for their account, positions and orders. On desktop the keys are stored encrypted; in a browser they are kept in that browser&rsquo;s storage. Deleting an account removes its keys.</p></section>
+      <section id="trading"><h2>Trading panel (paper accounts)</h2>
+      <p>On a paper account, <b>$ Trade</b> (top right, or the <kbd>T</kbd> key) opens a panel on the right. The page makes room for it, so charts stay usable. It is not shown for ledgers.</p>
+      <ul><li><b>Account bar:</b> equity, cash, buying power and today&rsquo;s P/L, straight from Alpaca. A PAPER badge is always visible.</li>
+      <li><b>Order ticket:</b> the symbol follows the chart you select (or type one). Choose <b>Buy</b>, <b>Sell</b>, <b>Short</b> or <b>Cover</b>. Sell closes shares you own, Short opens a short, Cover buys back a short. The ticket stops you from selling more than you own, shorting a stock you hold long, or covering more than you are short. It shows your current position and an estimate of the cost.</li>
+      <li><b>Order types:</b> Market, Limit, Stop and Stop limit, with Day, Good till canceled, Immediate or cancel, or Fill or kill. <b>Extended hours</b> is only for Limit orders with Day. The 25/50/100% buttons fill in a share of your position when selling or covering.</li>
+      <li><b>Take profit / stop loss:</b> optional, on Buy or Short orders that are Market or Limit. It sends them as one bracket order. The profit target must be above the price for a buy (below for a short) and the stop on the other side.</li>
+      <li><b>Confirm step:</b> pressing Buy or Sell shows a summary first, and nothing is sent until you press <b>Confirm order</b>.</li>
+      <li><b>Lists:</b> <b>Positions</b> (quantity, average cost, last price, profit; Close and Close all), <b>Orders</b> (open orders with Cancel and Cancel all) and <b>History</b> (filled, canceled and rejected orders with fill prices). Closing and canceling everything ask &ldquo;Sure?&rdquo; first. Click a row to open that symbol on the chart. The lists refresh every 10 seconds while the panel is open and right after each order.</li></ul>
+      <p>Paper fills are simulated and are usually more generous than real ones. Alpaca may reject an order for reasons such as a stock that can&rsquo;t be shorted, too little buying power, or a market that is closed for that order type; the message is shown under the Buy button.</p></section>
+      <section id="s6"><h2>Ledger and CSV</h2>
+      <p>Your ledger is saved by the app (a file in your user folder on desktop, the browser’s local storage on the web) and is priced with Alpaca data. Cost per share uses the average-cost method. Exports match TradingView’s format, with a <b>$CASH,Starting Balance</b> row. Export now and then as a backup.</p>
+      <p><b>Shorting:</b> the side box has <b>Short</b> (sell shares you don&rsquo;t own; the sale proceeds go into cash) and <b>Cover</b> (buy them back to close it). A short shows in Holdings with a negative share count, negative value and a &ldquo;short&rdquo; tag, and it gains when the price falls: profit = (short price &minus; current price) &times; shares. Cover can&rsquo;t be bigger than the open short, Short can&rsquo;t be added while you hold the stock long (Sell first), and Sell can&rsquo;t go below zero. Dividends on a shorted stock are charged to your cash, and splits adjust the short. Short and Cover export as <b>Short</b> and <b>Cover</b> and are read back on import (&ldquo;Sell Short&rdquo; and &ldquo;Buy to Cover&rdquo; also work). The ledger does not model borrow fees or margin.</p></section><section id="s7"><h2>Indicators: how to read them</h2>
       <p>Open the Indicators button, set the numbers and press Add. They need earlier bars to warm up, so a long average starts later than the chart.</p>
       <ul><li><b>Volume</b>: shares traded per bar. Big volume on a move means more conviction; a breakout on thin volume is easier to fail.</li>
       <li><b>SMA</b> (simple moving average, default 20): the average close over the last N bars. Price above a rising SMA is an uptrend; crossing it is an early shift. Common lengths: 20, 50, 200.</li>
@@ -53,4 +79,38 @@ p,li{color:#c8c8c8}ul{padding-left:20px}b{color:var(--tx)}kbd{border:1px solid #
       <li><b>Supertrend</b> (10, 3): a line built from the average true range. Green below price means uptrend, red above means downtrend, and it flips when price closes through it. Lower multiplier flips faster with more false flips.</li>
       <li><b>RSI</b> (14): momentum from 0 to 100. Above 70 is “overbought”, below 30 “oversold”, but a strong trend can stay there. Divergence (price makes a new high, RSI doesn’t) hints at fading momentum.</li>
       <li><b>MACD</b> (12, 26, 9): the blue line is fast EMA minus slow EMA, the orange line is its 9-bar average, and the bars are the gap between them. A blue cross above orange (bars turning positive) is bullish momentum; below, bearish. Bars shrinking means momentum is fading.</li></ul>
-      <p>Indicators describe the past. Use them to frame a decision, not as a promise.</p></section></main></body></html>
+      <p>Indicators describe the past. Use them to frame a decision, not as a promise.</p></section></main><script>
+(function(){
+  var secs=[].slice.call(document.querySelectorAll('main section')),links=[].slice.call(document.querySelectorAll('nav a')),q=document.getElementById('q'),qn=document.getElementById('qn');
+  var orig=secs.map(function(s){return s.innerHTML}),text=secs.map(function(s){return s.textContent.toLowerCase()}),timer=0;
+  function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+  function mark(sec,terms){
+    var re=new RegExp('('+terms.map(esc).join('|')+')','gi'),w=document.createTreeWalker(sec,NodeFilter.SHOW_TEXT),nodes=[],n;
+    while((n=w.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){
+      if(!re.test(t.nodeValue)){re.lastIndex=0;return}
+      re.lastIndex=0;var span=document.createElement('span');
+      span.innerHTML=t.nodeValue.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]}).replace(re,'<mark>$1</mark>');
+      t.parentNode.replaceChild(span,t);
+    });
+  }
+  function run(){
+    var terms=q.value.toLowerCase().split(/\s+/).filter(function(t){return t.length>=2});
+    var hits=0,first=null;
+    secs.forEach(function(s,i){
+      s.innerHTML=orig[i];
+      var title=(s.querySelector('h2')||{}).textContent||'';
+      var ok=!terms.length||terms.every(function(t){return text[i].indexOf(t)>=0});
+      s.hidden=!ok;var a=links[i];if(a)a.hidden=!ok;
+      if(ok&&terms.length){hits++;mark(s,terms);if(!first)first=s}
+    });
+    qn.textContent=!terms.length?'':hits?hits+' section'+(hits>1?'s':'')+' match':'No matches';
+    if(first)first.scrollIntoView({block:'start'});else if(!terms.length)window.scrollTo(0,0);
+  }
+  q.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,120)});
+  q.addEventListener('keydown',function(e){if(e.key==='Escape'){q.value='';run();q.blur()}});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='/'&&document.activeElement!==q&&!e.ctrlKey&&!e.metaKey){e.preventDefault();q.focus();q.select()}
+  });
+})();
+</script></body></html>

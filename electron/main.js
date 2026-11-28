@@ -61,6 +61,25 @@ function setKeys(k) {
   fs.writeFileSync(keysFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(txt) : Buffer.from(txt));
 }
 
+// Extra paper accounts keep their own keys, one encrypted file each.
+const SLOT = /^[a-z0-9]{1,24}$/;
+const slotFile = (s) => path.join(path.dirname(keysFile), 'keys-' + s + '.bin');
+function getSlot(s) {
+  try {
+    if (!SLOT.test(s) || !fs.existsSync(slotFile(s))) return null;
+    const raw = fs.readFileSync(slotFile(s));
+    const k = JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8'));
+    return k && k.id && k.secret ? k : null;
+  } catch (_) { return null; }
+}
+function setSlot(s, k) {
+  if (!SLOT.test(s)) return false;
+  if (!k) { try { fs.unlinkSync(slotFile(s)); } catch (_) { /* already gone */ } return true; }
+  const txt = JSON.stringify({ id: String(k.id || ''), secret: String(k.secret || '') });
+  fs.writeFileSync(slotFile(s), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(txt) : Buffer.from(txt));
+  return true;
+}
+
 /* ---------- Shared live stream ---------- */
 const stream = require('./stream').create({
   ipcMain,
@@ -80,6 +99,8 @@ ipcMain.on('keys:get', (e) => { e.returnValue = getKeys(); });
 ipcMain.on('keys:set', (e, k) => {
   try { setKeys(k); e.returnValue = true; stream.restart(); } catch (err) { console.error(err); e.returnValue = false; }
 });
+ipcMain.on('keys:getSlot', (e, s) => { e.returnValue = getSlot(String(s)); });
+ipcMain.on('keys:setSlot', (e, s, k) => { try { e.returnValue = setSlot(String(s), k); } catch (err) { console.error(err); e.returnValue = false; } });
 // Direct fetch with no CORS rules, so news feeds need no proxy. http(s) only.
 ipcMain.handle('net:fetchText', async (_e, url) => {
   const u = new URL(String(url));
@@ -137,6 +158,16 @@ ipcMain.on('docs:open', () => {
   const w = docsWin;
   w.on('closed', () => { if (docsWin === w) docsWin = null; });
   w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'docs.html');
+});
+
+// One Learning window, same behaviour as the docs window.
+let learnWin = null;
+ipcMain.on('learn:open', () => {
+  if (learnWin && !learnWin.isDestroyed()) learnWin.destroy();
+  learnWin = new BrowserWindow({ width: 980, height: 900, autoHideMenuBar: true, backgroundColor: '#000000', title: 'Stock Monitor: Learning', webPreferences: PREFS });
+  const w = learnWin;
+  w.on('closed', () => { if (learnWin === w) learnWin = null; });
+  w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'learn.html');
 });
 
 app.whenReady().then(() => {

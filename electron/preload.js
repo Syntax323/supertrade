@@ -19,8 +19,11 @@ contextBridge.exposeInMainWorld('platform', {
   keys: {
     get() { return ipcRenderer.sendSync('keys:get'); },
     set(k) { return ipcRenderer.sendSync('keys:set', { id: k.id, secret: k.secret }); },
+    getSlot(s) { return ipcRenderer.sendSync('keys:getSlot', String(s)); },
+    setSlot(s, k) { return ipcRenderer.sendSync('keys:setSlot', String(s), k ? { id: k.id, secret: k.secret } : null); },
   },
   openDocs() { ipcRenderer.send('docs:open'); },
+  openLearn() { ipcRenderer.send('learn:open'); },
   stream: {
     want(list) { ipcRenderer.send('stream:want', list); },
     onTrade(cb) { ipcRenderer.on('stream:trade', (_e, m) => cb(m)); },
