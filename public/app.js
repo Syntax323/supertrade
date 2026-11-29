@@ -1099,7 +1099,7 @@ async function showName(sym){
 /* ---------- Collapsible sections on the Holdings tab ---------- */
 (function(){
   const st=store.get('sm.collapsed',{}),secs=[];
-  [...$('#t-holdings').children].forEach(el=>{
+  [...$('#t-holdings').children].flatMap(el=>el.id==='orderwrap'?[...el.children]:[el]).forEach(el=>{
     if(el.tagName==='H2'&&el.nextElementSibling)secs.push([el,el.nextElementSibling]);
     else if(el.classList.contains('bar')&&el.querySelector('h2')&&el.nextElementSibling)secs.push([el.querySelector('h2'),el.nextElementSibling]);
     else if(el.classList.contains('panel')){const b=el.querySelector(':scope > .bar > strong'),w=el.querySelector(':scope > .wrap');if(b&&w)secs.push([b,w])}
