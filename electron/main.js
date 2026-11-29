@@ -92,7 +92,8 @@ ipcMain.on('store:load', (e) => { e.returnValue = data; });
 ipcMain.on('store:set', (e, k, v) => {
   if (typeof k !== 'string') return;
   if (v === undefined) delete data[k]; else data[k] = v;
-  queueWrite();
+  if (k === 'sm.acct') { if (saveTimer) clearTimeout(saveTimer); writeData(); } // last-used account is saved at once, even if the app is force-closed
+  else queueWrite();
   BrowserWindow.getAllWindows().forEach((w) => { if (w.webContents !== e.sender) w.webContents.send('store:changed', k, v); });
 });
 ipcMain.on('keys:get', (e) => { e.returnValue = getKeys(); });
@@ -112,11 +113,14 @@ ipcMain.handle('net:fetchText', async (_e, url) => {
 
 /* ---------- windows ---------- */
 const PREFS = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' };
+// Window / taskbar icon (the installed .exe icon comes from build/icon.ico, set up by electron-builder).
+const ICON = path.join(__dirname, 'icon.png');
+
 function createWindow() {
   const b = data['win.bounds'] || {};
   const win = new BrowserWindow({
     width: b.width || 1500, height: b.height || 950, x: b.x, y: b.y,
-    backgroundColor: '#000000', autoHideMenuBar: true, title: 'Stock Monitor',
+    backgroundColor: '#000000', autoHideMenuBar: true, title: 'SuperTrade', icon: ICON,
     webPreferences: PREFS,
   });
   if (b.max) win.maximize();
@@ -154,7 +158,7 @@ app.on('web-contents-created', (_e, wc) => {
 // One documentation window: opening it again closes the old one and opens a fresh one.
 ipcMain.on('docs:open', () => {
   if (docsWin && !docsWin.isDestroyed()) docsWin.destroy();
-  docsWin = new BrowserWindow({ width: 980, height: 900, autoHideMenuBar: true, backgroundColor: '#000000', title: 'Stock Monitor documentation', webPreferences: PREFS });
+  docsWin = new BrowserWindow({ width: 980, height: 900, autoHideMenuBar: true, backgroundColor: '#000000', icon: ICON, title: 'SuperTrade documentation', webPreferences: PREFS });
   const w = docsWin;
   w.on('closed', () => { if (docsWin === w) docsWin = null; });
   w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'docs.html');
@@ -164,11 +168,15 @@ ipcMain.on('docs:open', () => {
 let learnWin = null;
 ipcMain.on('learn:open', () => {
   if (learnWin && !learnWin.isDestroyed()) learnWin.destroy();
-  learnWin = new BrowserWindow({ width: 980, height: 900, autoHideMenuBar: true, backgroundColor: '#000000', title: 'Stock Monitor: Learning', webPreferences: PREFS });
+  learnWin = new BrowserWindow({ width: 980, height: 900, autoHideMenuBar: true, backgroundColor: '#000000', icon: ICON, title: 'SuperTrade: Learning', webPreferences: PREFS });
   const w = learnWin;
   w.on('closed', () => { if (learnWin === w) learnWin = null; });
   w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'learn.html');
 });
+
+// The installed app used to be called "Stock Monitor", so its saved data and keys live in that folder.
+// Keep using it after the rename (a different name would start with no settings, ledger or keys).
+if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'Stock Monitor'));
 
 app.whenReady().then(() => {
   dataFile = path.join(app.getPath('userData'), 'store.json');

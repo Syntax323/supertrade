@@ -1,4 +1,4 @@
-# Stock Monitor
+# SuperTrade
 
 Alpaca stock monitor: holdings, ledger, charts with drawing tools and indicators, multichart, heatmap, news and screener.
 One codebase, two targets: a **Windows desktop app (Electron)** and a **web build** (static files).
@@ -7,7 +7,7 @@ One codebase, two targets: a **Windows desktop app (Electron)** and a **web buil
 
 ```
 npm install
-copy .env.example .env      (then put your Alpaca keys in .env)
+(.env holds your Alpaca keys. On a new machine: copy .env.example .env and fill it in)
 npm run dev:desktop
 ```
 

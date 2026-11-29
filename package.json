@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "com.local.stockmonitor",
-    "productName": "Stock Monitor",
+    "productName": "SuperTrade",
     "directories": {
       "output": "release"
     },
@@ -36,7 +36,8 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
