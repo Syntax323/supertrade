@@ -1420,6 +1420,11 @@ $('#mcallr').onchange=e=>{if(e.target.value)mcAll('rng',e.target.value);e.target
 $('#mcalli').onchange=e=>{if(e.target.value)mcAll('ivl',e.target.value);e.target.value=''};
 $('#mcalls').onchange=e=>{if(e.target.value)mcAll('st',e.target.value);e.target.value=''};
 $('#mcgo').onclick=()=>setMulti(true);
+/* minimize / restore the search + holdings panel on the right of the single chart */
+{const pane=$('#t-charts'),set=m=>{pane.classList.toggle('sbmin',m);store.set('sm.sbmin',m);setTimeout(()=>window.dispatchEvent(new Event('resize')),30)};
+  if(store.get('sm.sbmin',false))pane.classList.add('sbmin');
+  $('#sbmin').onclick=()=>set(true);$('#sbshow').onclick=()=>{set(false);setTimeout(()=>{const q=$('#q');if(q)q.focus()},60)};
+}
 $('#mcback').onclick=()=>setMulti(false);
 let mcTick=0;
 setInterval(()=>{
@@ -2727,6 +2732,17 @@ document.addEventListener('keyup',e=>{
   if(c&&Date.now()-c.t>300&&c.prev!=='cursor'){S.tool=c.prev;syncDtools();redrawAll()}
 });
 $('#cvreset').onclick=resetView;
+/* + / = zoom the chart in, - zooms it out (the selected chart in multichart). Ctrl with these keys still zooms the whole app. */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key,zin=k==='+'||k==='=',zout=k==='-'||k==='_';
+  if(!zin&&!zout)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable],dialog'))return;
+  if(!$('#t-charts').classList.contains('on')||!$('#imodal').hidden)return;
+  const f=zin?1/1.25:1.25;
+  if(S.multi){const p=MC.panels[MC.sel];if(!p||!p.vx||!p.view||p.view.length<3)return;e.preventDefault();vxZoom(p.vx,p.view.length,.5,f);mcHead(p);drawMini(p)}
+  else{if(!S.vx||S.view.length<3)return;e.preventDefault();vxZoom(S.vx,S.view.length,.5,f);chartHead();draw()}
+});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!$('#t-charts').classList.contains('on'))return;
   if(e.target.closest&&e.target.closest('input,textarea,select,button,[contenteditable],dialog'))return;

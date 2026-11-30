@@ -113,13 +113,13 @@
   <div class="panel" id="chartbox">
     <div class="ch-head">
       <div><div id="csym" style="font-size:16px;font-weight:700">Pick a symbol</div><div class="big num" id="cprice"></div></div>
-      <div class="ctl"><button class="btn" id="mcgo" title="Multi-chart view (up to 20 charts)" aria-label="Multi-chart view">▦</button><div class="ranges" id="ctype"><button class="btn" data-t="line">Line</button><button class="btn" data-t="candle">Candles</button></div><div class="ranges" id="ivl"></div><div class="ranges" id="ranges"></div><button class="btn" id="cvreset" title="Reset view (R)" aria-label="Reset view">↺</button></div>
+      <div class="ctl"><button class="btn" id="sbshow" title="Show the search panel" aria-label="Show the search panel">⇤ Search</button><button class="btn" id="mcgo" title="Multi-chart view (up to 20 charts)" aria-label="Multi-chart view">▦</button><div class="ranges" id="ctype"><button class="btn" data-t="line">Line</button><button class="btn" data-t="candle">Candles</button></div><div class="ranges" id="ivl"></div><div class="ranges" id="ranges"></div><button class="btn" id="cvreset" title="Reset view (R)" aria-label="Reset view">↺</button></div>
     </div>
     <div class="cvwrap"><canvas id="cv"></canvas></div>
     <div class="stats" id="cstats"></div>
   </div>
   <aside class="panel">
-    <input id="q" placeholder="Search a company or symbol" aria-label="Search symbols" autocomplete="off">
+    <div class="qrow"><input id="q" placeholder="Search a company or symbol" aria-label="Search symbols" autocomplete="off"><button class="btn" id="sbmin" title="Minimize the search panel" aria-label="Minimize the search panel">⇥</button></div>
     <div class="list" id="results"></div>
     <div class="sub">Holdings</div>
     <div class="list" id="side"></div>
