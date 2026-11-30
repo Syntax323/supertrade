@@ -160,6 +160,7 @@
   <div class="msec"><h3>Documentation</h3><div class="mrow"><button class="btn" id="menudocs">Open documentation</button></div><div class="mrow"><button class="btn" id="menulearn">Open learning guide</button></div></div>
 </div>
 <aside id="trade" hidden aria-label="Trading">
+ <div id="ttop">
   <div class="thd"><b id="tacct">Paper</b><span class="badge">PAPER</span><button class="x" id="tx" aria-label="Close trading panel">✕</button></div>
   <div class="tsum" id="tsum"></div>
   <form id="tform" autocomplete="off">
@@ -182,8 +183,12 @@
     <div id="tconf" hidden><div id="tconfsum"></div><div class="mrow"><button class="btn" type="button" id="tback">Back</button><button class="btn pri" type="button" id="tok">Confirm order</button></div></div>
     <div id="terr"></div>
   </form>
+ </div>
+ <div id="tsplit" role="separator" aria-orientation="horizontal" title="Drag to resize. Double-click to reset."></div>
+ <div id="tbot">
   <div class="ttabs" id="ttabs"><button data-v="pos" class="on">Positions</button><button data-v="open">Orders</button><button data-v="hist">History</button></div>
   <div class="tlist" id="tlist"></div>
+ </div>
 </aside>
 <div id="imodal" hidden><div class="imbox" role="dialog" aria-label="Indicators">
   <div class="imhd"><b>Indicators</b><span id="itarget"></span><button class="x" id="imx" aria-label="Close">✕</button></div>

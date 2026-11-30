@@ -2494,6 +2494,17 @@ const _render=render;render=function(){_render.apply(this,arguments);tradeRender
 const _pick=pick;pick=function(sym){const r=_pick.apply(this,arguments);tradeSync(sym);return r};
 function tradeMsg(m,c){const e=$('#terr');e.className=c||'';e.textContent=m||''}
 $('#tradebtn').onclick=()=>tradeOpen($('#trade').hidden);
+/* drag the bar above Positions / Orders / History to make that part taller (double-click resets) */
+{const tr=$('#trade'),bar=$('#tsplit'),bot=$('#tbot'),DEF=260;
+  const set=h=>{const max=tr.clientHeight-170;h=Math.max(100,Math.min(max>100?max:100,Math.round(h)));tr.style.setProperty('--tbot',h+'px');return h};
+  const saved=+store.get('sm.tbot',0);if(saved)tr.style.setProperty('--tbot',saved+'px');
+  let y0=0,h0=0,cur=0;
+  bar.addEventListener('pointerdown',e=>{if(e.button)return;y0=e.clientY;h0=bot.getBoundingClientRect().height;cur=h0;bar.classList.add('drag');bar.setPointerCapture(e.pointerId);e.preventDefault()});
+  bar.addEventListener('pointermove',e=>{if(!bar.classList.contains('drag'))return;cur=set(h0+(y0-e.clientY))});
+  const end=()=>{if(!bar.classList.contains('drag'))return;bar.classList.remove('drag');store.set('sm.tbot',Math.round(cur))};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+  bar.addEventListener('dblclick',()=>{tr.style.setProperty('--tbot',DEF+'px');store.set('sm.tbot',DEF)});
+}
 $('#tx').onclick=()=>tradeOpen(false);
 $('#tsym').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase();T.sym=e.target.value.trim();T.confirm=null;$('#tconf').hidden=true;clearTimeout(T.t);T.t=setTimeout(()=>{tradeQuote();tradeRender()},350)});
 $('#tside').onclick=e=>{const b=e.target.closest('button');if(!b)return;T.side=b.dataset.s;T.confirm=null;$('#tconf').hidden=true;tradeMsg('');tradeForm()};

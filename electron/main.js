@@ -150,6 +150,19 @@ app.on('web-contents-created', (_e, wc) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // Zoom keys: Electron's built-in "zoom in" needs Ctrl+Shift+= on most keyboards, so Ctrl+= (and Ctrl+numpad +) did nothing
+  // once the page was zoomed out. Handle Ctrl/Cmd with + = - 0 ourselves, in every window.
+  wc.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) return;
+    const k = input.key;
+    let z = null;
+    if (k === '=' || k === '+') z = Math.min(5, wc.getZoomLevel() + 0.5);
+    else if (k === '-' || k === '_') z = Math.max(-5, wc.getZoomLevel() - 0.5);
+    else if (k === '0') z = 0;
+    if (z === null) return;
+    e.preventDefault();
+    wc.setZoomLevel(z);
+  });
   wc.on('did-create-window', (w, { url }) => {
     if (/docs\.html/.test(url)) { docsWin = w; w.on('closed', () => { if (docsWin === w) docsWin = null; }); }
   });
