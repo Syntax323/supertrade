@@ -283,7 +283,7 @@ function chartHead(){
   }
   S.cqLive=cq;
   $('#cprice').innerHTML=usd(cq&&cq.ext!=null?cq.ext:z)+' <span class="'+cls(zv-a)+'" style="font-size:14px">'+pc((zv-a)/a*100)+(S.vx0&&(Math.round(S.vx.n)!==Math.round(S.vx0.n)||Math.round(S.vx.off)!==0)?' in view':' over '+S.range)+'</span>'+
-    (cq&&cq.close!=null?' <span class="mu" style="font-size:13px;margin-left:10px">Close '+usd(cq.close)+'</span> <span class="'+cls(cq.extPct)+'" style="font-size:13px">'+(S.mkt.s==='pre'?'Pre-market':'After hours')+' '+pc(cq.extPct)+'</span>':'');
+    (cq&&cq.close!=null?' <span class="mu" style="font-size:13px;margin-left:10px">Close '+usd(cq.close)+'</span> <span class="'+cls(cq.extPct)+'" style="font-size:13px">'+(S.mkt.s==='pre'?'Pre-market':S.mkt.s==='night'?'Overnight':'After hours')+' '+pc(cq.extPct)+'</span>':'');
   $('#cstats').innerHTML='<span>Interval <b class="num">'+S.ivlUsed+'</b></span><span>Last bar <b class="num">'+v[v.length-1].d+'</b></span><span>High <b class="num">'+usd(hi)+'</b></span><span>Low <b class="num">'+usd(lo)+'</b></span>'+(ac?'<span>Your avg cost <b class="num">'+usd(ac)+'</b></span>':'')+'<span id="live"></span><span class="mu">Scroll to zoom · drag to pan · right-drag to zoom to a section · double-click to reset</span>';
   liveBadge();
 }
@@ -292,7 +292,7 @@ function chartHead(){
 const WS={ws:null,ok:false,sub:null,tries:0,timer:0,t:0,stop:false,err:''};
 function liveBadge(){
   const el=$('#live');if(!el)return;
-  el.innerHTML=S.mkt.s==='closed'?'<b>○ Market closed</b> (no live updates)':WS.ok&&WS.sub===S.sel?'<b style="color:var(--up)">● Live</b> IEX trades':'<b>○ '+esc(WS.err||'Connecting…')+'</b>'+(WS.err?' (refreshing every 15s)':'');
+  el.innerHTML=S.mkt.s==='closed'?'<b>○ Market closed</b> (no live updates)':S.mkt.s==='night'?'<b>◐ Overnight</b> (no live stream, refreshing every 15s)':WS.ok&&WS.sub===S.sel?'<b style="color:var(--up)">● Live</b> IEX trades':'<b>○ '+esc(WS.err||'Connecting…')+'</b>'+(WS.err?' (refreshing every 15s)':'');
 }
 function handleTrade(m){{const n0=S.view.length;onTrade(m);vxFollow(S,n0,S.view.length)}mcTrade(m);if(!WS.t)WS.t=setTimeout(()=>{WS.t=0;chartHead();draw()},250)}
 let SHARED=false;
@@ -304,7 +304,7 @@ function liveConnect(){
     }
     return;
   }
-  if(WS.stop||S.mkt.s==='closed'||(WS.ws&&WS.ws.readyState<2))return;
+  if(WS.stop||!isLive(S.mkt.s)||(WS.ws&&WS.ws.readyState<2))return;
   let ws;try{ws=new WebSocket('wss://stream.data.alpaca.markets/v2/iex')}catch(e){WS.err='Live stream unavailable';return}
   WS.ws=ws;WS.ok=false;
   ws.onmessage=ev=>{
@@ -330,7 +330,7 @@ function liveSub(){
   liveSync();
 }
 function liveSync(){
-  const want=new Set(S.mkt.s==='closed'?[]:[S.sel,...(S.multi?MC.panels.map(p=>p.sym):[])].filter(Boolean));
+  const want=new Set(!isLive(S.mkt.s)?[]:[S.sel,...(S.multi?MC.panels.map(p=>p.sym):[])].filter(Boolean));
   if(PLAT.stream){PLAT.stream.want([...want]);WS.subd=want;WS.sub=WS.ok&&want.has(S.sel)?S.sel:null;liveBadge();return}
   if(!WS.ok)return;
   const have=WS.subd||(WS.subd=new Set());
@@ -564,12 +564,12 @@ function splitRows(list,syms,today){
 /*PURE-END*/
 async function snaps(syms){
   const get=async l=>{const raw=await req(DATA,'/stocks/snapshots?'+new URLSearchParams({symbols:l.join(','),feed:'iex'}));return raw.snapshots||raw};
-  try{return await get(syms)}
+  try{return await nightOverlay(await get(syms),syms)}
   catch(e){
     if(syms.length<2)throw e;
     const out={};
     (await Promise.allSettled(syms.map(s=>get([s])))).forEach(r=>{if(r.status==='fulfilled')Object.assign(out,r.value)});
-    return out;
+    return await nightOverlay(out,syms);
   }
 }
 async function refreshLedger(){
@@ -991,7 +991,7 @@ for(const sec in UNIV_SRC)for(const ind in UNIV_SRC[sec])UNIV_SRC[sec][ind].spli
 async function snapsSafe(list){
   try{
     const raw=await req(DATA,'/stocks/snapshots?'+new URLSearchParams({symbols:list.join(','),feed:'iex'}));
-    return raw.snapshots||raw;
+    return await nightOverlay(raw.snapshots||raw,list);
   }catch(e){
     if(!/symbol/i.test(e.message))throw e;
     if(list.length<2)return {};
@@ -1136,9 +1136,12 @@ function isTradingDay(date){
 }
 const dayHours=date=>CAL.days[date]||{o:'09:30',c:'16:00'};
 function marketState(ms=Date.now()){
-  const e=etp(ms);
-  if(!isTradingDay(e.date))return {s:'closed',date:e.date};
+  const e=etp(ms),t0=e.time;
+  /* overnight (Alpaca 24/5, 23/5 from Dec 6 2026): 8 PM to 4 AM ET, evenings before a trading day */
+  const night=(t0>='20:00'&&isTradingDay(addDays(e.date,1)))||(t0<'04:00'&&isTradingDay(e.date));
+  if(!isTradingDay(e.date))return night?{s:'night',date:e.date}:{s:'closed',date:e.date};
   const h=dayHours(e.date),t=e.time;
+  if(night)return {s:'night',date:e.date,o:h.o,c:h.c};
   return {s:t<'04:00'?'closed':t<h.o?'pre':t<h.c?'regular':t<'20:00'?'post':'closed',date:e.date,o:h.o,c:h.c};
 }
 function isRegular(ms){const e=etp(ms);if(!isTradingDay(e.date))return false;const h=dayHours(e.date);return e.time>=h.o&&e.time<h.c}
@@ -1156,6 +1159,16 @@ function quoteInfo(q,st){
   return {px:ext||close,close,prev,pct:prev?(close-prev)/prev*100:0,ext,extPct:ext?(ext-close)/close*100:null};
 }
 /*PURE5-END*/
+const isLive=st=>st!=='closed'&&st!=='night';
+async function nightOverlay(map,list){
+  if(S.mkt.s!=='night'||!list.length)return map;
+  try{
+    const r=await req(DATA,'/stocks/trades/latest?'+new URLSearchParams({symbols:list.join(','),feed:'overnight'}));
+    const tr=r.trades||{};
+    for(const k in tr){if(tr[k]&&tr[k].p){map[k]=map[k]||{};map[k].latestTrade={p:tr[k].p,t:tr[k].t,s:tr[k].s}}}
+  }catch(_){}
+  return map;
+}
 S.mkt=marketState();
 async function ensureCalendar(){
   const e=etp(Date.now()).date;
@@ -1172,18 +1185,18 @@ function nextSession(){
   const now=Date.now(),e=etp(now).date;
   for(let k=0;k<12;k++){
     const d=addDays(e,k);
-    if(isTradingDay(d)&&etMs(d,'04:00')>now)return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})+' 4:00 AM ET';
+    if(isTradingDay(d)&&etMs(d,'04:00')>now){const p=addDays(d,-1),pre=etMs(p,'20:00')>now,x=pre?p:d;return new Date(x+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})+(pre?' 8:00 PM ET':' 4:00 AM ET')}
   }
   return 'the next session';
 }
 function showMkt(){
   const m=S.mkt,el=$('#mkt');if(!el)return;
-  const L={regular:['● Market open','var(--up)'],pre:['◐ Pre-market','var(--ac)'],post:['◐ After hours','var(--ac)'],closed:['○ Market closed','var(--mu)']}[m.s];
+  const L={regular:['● Market open','var(--up)'],pre:['◐ Pre-market','var(--ac)'],post:['◐ After hours','var(--ac)'],night:['◐ Overnight','var(--ac)'],closed:['○ Market closed','var(--mu)']}[m.s];
   el.innerHTML='<span style="color:'+L[1]+'">'+L[0]+'</span>'+(m.s==='closed'?' <span class="mu" title="The page stops polling Alpaca while the market is closed">· updates resume '+esc(nextSession())+'</span>':'');
 }
 setInterval(()=>{
   S.mkt=marketState();showMkt();
-  if(PLAT.stream)liveSync();else if(S.mkt.s==='closed'&&WS.ws&&WS.ws.readyState<2)WS.ws.close();
+  if(PLAT.stream)liveSync();else if(!isLive(S.mkt.s)&&WS.ws&&WS.ws.readyState<2)WS.ws.close();
   ensureCalendar();
 },15000);
 ensureCalendar();showMkt();
@@ -2412,6 +2425,10 @@ function tradeBuild(){
   if(type==='limit'||type==='stop_limit'){if(!(lim>0))return {err:'Enter a limit price.'};o.limit_price=String(lim)}
   if(type==='stop'||type==='stop_limit'){if(!(stp>0))return {err:'Enter a stop price.'};o.stop_price=String(stp)}
   if(ext)o.extended_hours=true;
+  if(S.mkt.s==='night'){
+    if(type!=='limit')return {err:'Overnight orders must be Limit orders. Switch the type to Limit.'};
+    if(tif!=='day'&&tif!=='gtc')return {err:'Overnight orders must be Day or GTC.'};
+  }
   const tp=tnum('#ttp'),sl=tnum('#tsl'),ref=o.limit_price?lim:tradeLast();
   if(tp>0||sl>0){
     if(!(type==='market'||type==='limit')||!(side==='buy'||side==='short'))return {err:'Take profit / stop loss works on Buy or Sell short orders that are Market or Limit.'};
@@ -2428,7 +2445,7 @@ function tradeBuild(){
 function tradeForm(){
   const t=T.type,lim=t==='limit'||t==='stop_limit',stp=t==='stop'||t==='stop_limit';
   $('#tlimw').hidden=!lim;$('#tstpw').hidden=!stp;
-  const extOk=t==='limit'&&$('#ttif').value==='day';
+  const extOk=t==='limit'&&$('#ttif').value==='day'&&S.mkt.s!=='night';
   $('#text').disabled=!extOk;if(!extOk)$('#text').checked=false;
   document.querySelectorAll('#tside button').forEach(b=>b.classList.toggle('on',b.dataset.s===T.side));
   document.querySelectorAll('#ttype button').forEach(b=>b.classList.toggle('on',b.dataset.t===T.type));
