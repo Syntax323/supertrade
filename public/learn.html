@@ -28,6 +28,8 @@ main h3{font-size:15px;margin:18px 0 4px;color:#fff}
 <p><b>Where you see it:</b> the Trading panel summary shows Equity, Cash and Buying power for paper accounts. A ledger has no broker, so its cash is just what your transactions add up to and nothing limits what you can buy. Orders larger than buying power are rejected by Alpaca.</p>
 <p>Margin works both ways: it can magnify gains and losses, and if equity falls too far a real broker can force-sell positions (a margin call).</p>
 </section><section id="l8"><h2>Realized vs unrealized</h2><p><b>Unrealized</b> gain or loss is on positions you still hold and moves with the price. <b>Realized</b> is locked in once you sell or cover.</p></section></main><script>
+/* inside the app, pass key presses up so the app's hotkeys still work from this page */
+if(window.parent!==window)document.addEventListener('keydown',function(e){if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;window.parent.postMessage({st:'key',key:e.key,ctrl:e.ctrlKey,shift:e.shiftKey,alt:e.altKey,meta:e.metaKey},'*')});
 (function(){
   var secs=[].slice.call(document.querySelectorAll('main section')),links=[].slice.call(document.querySelectorAll('nav a')),q=document.getElementById('q'),qn=document.getElementById('qn');
   var orig=secs.map(function(s){return s.innerHTML}),text=secs.map(function(s){return s.textContent.toLowerCase()}),timer=0;

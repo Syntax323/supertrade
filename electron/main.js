@@ -45,38 +45,60 @@ function keysFromEnv() {
   }
   return null;
 }
-function getKeys() {
+// Keys are decrypted once at start-up (safeStorage's async API) and kept in memory, so reading them stays synchronous.
+const KC = { main: null, slots: {} };
+let encOk = null, wq = Promise.resolve(), wqN = 0, quitting = false;
+async function encAvail() {
+  if (encOk === null) { try { encOk = await safeStorage.isAsyncEncryptionAvailable(); } catch (_) { encOk = false; } }
+  return encOk;
+}
+function writeSecret(file, txt) {
+  wqN++;
+  wq = wq.then(async () => {
+    fs.writeFileSync(file, (await encAvail()) ? await safeStorage.encryptStringAsync(txt) : Buffer.from(txt));
+  }).catch((e) => console.error('could not save keys', e)).finally(() => { wqN--; });
+  return wq;
+}
+async function readSecret(file) {
+  const raw = fs.readFileSync(file);
+  if (!(await encAvail())) return raw.toString('utf8');
+  const r = await safeStorage.decryptStringAsync(raw);
+  if (r.shouldReEncrypt) writeSecret(file, r.result);
+  return r.result;
+}
+async function loadKeys() {
   try {
     if (fs.existsSync(keysFile)) {
-      const raw = fs.readFileSync(keysFile);
-      const txt = safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8');
-      const k = JSON.parse(txt);
-      if (k && k.id && k.secret) return k;
+      const k = JSON.parse(await readSecret(keysFile));
+      if (k && k.id && k.secret) KC.main = k;
     }
   } catch (e) { console.error('could not read saved keys', e); }
-  return keysFromEnv() || { id: '', secret: '' };
+  try {
+    const dir = path.dirname(keysFile);
+    for (const f of fs.readdirSync(dir)) {
+      const m = /^keys-([a-z0-9]{1,24})\.bin$/.exec(f);
+      if (!m) continue;
+      try { const k = JSON.parse(await readSecret(path.join(dir, f))); if (k && k.id && k.secret) KC.slots[m[1]] = k; } catch (_) { /* unreadable slot */ }
+    }
+  } catch (_) { /* no folder yet */ }
 }
+function getKeys() { return KC.main || keysFromEnv() || { id: '', secret: '' }; }
 function setKeys(k) {
-  const txt = JSON.stringify({ id: String(k.id || ''), secret: String(k.secret || '') });
-  fs.writeFileSync(keysFile, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(txt) : Buffer.from(txt));
+  const o = { id: String(k.id || ''), secret: String(k.secret || '') };
+  KC.main = o.id && o.secret ? o : null;
+  writeSecret(keysFile, JSON.stringify(o));
 }
 
 // Extra paper accounts keep their own keys, one encrypted file each.
 const SLOT = /^[a-z0-9]{1,24}$/;
 const slotFile = (s) => path.join(path.dirname(keysFile), 'keys-' + s + '.bin');
-function getSlot(s) {
-  try {
-    if (!SLOT.test(s) || !fs.existsSync(slotFile(s))) return null;
-    const raw = fs.readFileSync(slotFile(s));
-    const k = JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8'));
-    return k && k.id && k.secret ? k : null;
-  } catch (_) { return null; }
-}
+function getSlot(s) { return SLOT.test(s) ? KC.slots[s] || null : null; }
 function setSlot(s, k) {
   if (!SLOT.test(s)) return false;
-  if (!k) { try { fs.unlinkSync(slotFile(s)); } catch (_) { /* already gone */ } return true; }
-  const txt = JSON.stringify({ id: String(k.id || ''), secret: String(k.secret || '') });
-  fs.writeFileSync(slotFile(s), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(txt) : Buffer.from(txt));
+  if (!k) { delete KC.slots[s]; try { fs.unlinkSync(slotFile(s)); } catch (_) { /* already gone */ } return true; }
+  const o = { id: String(k.id || ''), secret: String(k.secret || '') };
+  if (o.id && o.secret) KC.slots[s] = o; else delete KC.slots[s];
+  writeSecret(slotFile(s), JSON.stringify(o));
   return true;
 }
 
@@ -102,25 +124,69 @@ ipcMain.on('keys:set', (e, k) => {
 });
 ipcMain.on('keys:getSlot', (e, s) => { e.returnValue = getSlot(String(s)); });
 ipcMain.on('keys:setSlot', (e, s, k) => { try { e.returnValue = setSlot(String(s), k); } catch (err) { console.error(err); e.returnValue = false; } });
+const YUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 // Direct fetch with no CORS rules, so news feeds need no proxy. http(s) only.
 ipcMain.handle('net:fetchText', async (_e, url) => {
   const u = new URL(String(url));
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Only http(s) addresses can be fetched.');
-  const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 StockMonitor' }, signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  // SEC EDGAR asks every client to say who it is; the optional contact email comes from the menu.
+  const sec = /(^|\.)sec\.gov$/i.test(u.hostname);
+  const mail = String(data['sm.secmail'] || '').slice(0, 80);
+  // Nasdaq's calendar API only answers browser-like requests.
+  const nq = /(^|\.)nasdaq\.com$/i.test(u.hostname);
+  const ua = sec ? 'SuperTrade personal research app' + (mail ? ' ' + mail : '') : nq ? YUA : 'Mozilla/5.0 StockMonitor';
+  const hdr = { 'User-Agent': ua, Accept: sec ? 'application/json' : nq ? 'application/json, text/plain, */*' : '*/*' };
+  if (nq) { hdr.Origin = 'https://www.nasdaq.com'; hdr.Referer = 'https://www.nasdaq.com/'; hdr['Accept-Language'] = 'en-US,en;q=0.9'; }
+  const r = await fetch(u, { headers: hdr, signal: AbortSignal.timeout(sec ? 30000 : nq ? 20000 : 12000) });
+  if (!r.ok) throw new Error((sec ? 'SEC EDGAR' : 'HTTP') + ' replied ' + r.status + (sec && (r.status === 403 || r.status === 429) ? '. It may want a contact email in the menu, or be rate limiting.' : ''));
   return await r.text();
+});
+
+// Yahoo Finance quoteSummary needs a session cookie and a "crumb" token. Both are fetched here and kept for an hour.
+let yf = { cookie: '', crumb: '', t: 0 };
+async function yfAuth(force) {
+  if (!force && yf.crumb && Date.now() - yf.t < 3600e3) return;
+  const r1 = await fetch('https://fc.yahoo.com', { headers: { 'User-Agent': YUA }, redirect: 'manual', signal: AbortSignal.timeout(12000) });
+  const cookie = (r1.headers.getSetCookie ? r1.headers.getSetCookie() : []).map((c) => c.split(';')[0]).join('; ');
+  if (!cookie) throw new Error('Yahoo did not give a session cookie');
+  const r2 = await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb', { headers: { 'User-Agent': YUA, Cookie: cookie }, signal: AbortSignal.timeout(12000) });
+  const crumb = (await r2.text()).trim();
+  if (!r2.ok || !crumb || /[<\s]/.test(crumb)) throw new Error('Yahoo refused the token request (HTTP ' + r2.status + ')');
+  yf = { cookie, crumb, t: Date.now() };
+}
+ipcMain.handle('net:yahooSummary', async (_e, sym) => {
+  sym = String(sym).toUpperCase();
+  if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(sym)) throw new Error('Bad symbol');
+  const mods = 'financialData,recommendationTrend,upgradeDowngradeHistory,earningsHistory,assetProfile,defaultKeyStatistics,summaryDetail';
+  for (let i = 0; i < 2; i++) {
+    await yfAuth(i > 0);
+    const u = 'https://query1.finance.yahoo.com/v10/finance/quoteSummary/' + encodeURIComponent(sym) + '?modules=' + mods + '&crumb=' + encodeURIComponent(yf.crumb);
+    const r = await fetch(u, { headers: { 'User-Agent': YUA, Cookie: yf.cookie }, signal: AbortSignal.timeout(15000) });
+    if (r.status === 401 || r.status === 403) { yf.t = 0; continue; }
+    if (r.status === 404) throw new Error('Yahoo has no data for ' + sym);
+    if (!r.ok) throw new Error('Yahoo replied ' + r.status);
+    const j = await r.json();
+    const res = j.quoteSummary && j.quoteSummary.result;
+    if (!res || !res[0]) throw new Error('Yahoo has no data for ' + sym);
+    return res[0];
+  }
+  throw new Error('Yahoo rejected the request');
 });
 
 /* ---------- windows ---------- */
 const PREFS = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' };
 // Window / taskbar icon (the installed .exe icon comes from build/icon.ico, set up by electron-builder).
 const ICON = path.join(__dirname, 'icon.png');
+// On Windows the page draws its own title bar (the tabs); Windows still draws the minimize / maximize / close buttons over it.
+const TB_H = 40;
+const TITLEBAR = process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#1c1c1c', symbolColor: '#e8e8e8', height: TB_H } } : {};
 
 function createWindow() {
   const b = data['win.bounds'] || {};
   const win = new BrowserWindow({
     width: b.width || 1500, height: b.height || 950, x: b.x, y: b.y,
     backgroundColor: '#000000', autoHideMenuBar: true, title: 'SuperTrade', icon: ICON,
+    ...TITLEBAR,
     webPreferences: PREFS,
   });
   if (b.max) win.maximize();
@@ -145,7 +211,7 @@ app.on('web-contents-created', (_e, wc) => {
         docsWin.show(); docsWin.focus();
         return { action: 'deny' };
       }
-      return { action: 'allow', overrideBrowserWindowOptions: { width: docs ? 980 : 1500, height: docs ? 900 : 950, autoHideMenuBar: true, backgroundColor: '#000000', webPreferences: PREFS } };
+      return { action: 'allow', overrideBrowserWindowOptions: { width: docs ? 980 : 1500, height: docs ? 900 : 950, autoHideMenuBar: true, backgroundColor: '#000000', ...(docs ? {} : TITLEBAR), webPreferences: PREFS } };
     }
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -162,6 +228,8 @@ app.on('web-contents-created', (_e, wc) => {
     if (z === null) return;
     e.preventDefault();
     wc.setZoomLevel(z);
+    // keep the window buttons the same height as the page's top bar when the page is zoomed
+    try { const w = BrowserWindow.fromWebContents(wc); if (w && process.platform === 'win32' && w.setTitleBarOverlay && !/docs|learn/.test(wc.getURL())) w.setTitleBarOverlay({ height: Math.max(24, Math.round(TB_H * Math.pow(1.2, z))) }); } catch (_) {}
   });
   wc.on('did-create-window', (w, { url }) => {
     if (/docs\.html/.test(url)) { docsWin = w; w.on('closed', () => { if (docsWin === w) docsWin = null; }); }
@@ -191,10 +259,11 @@ ipcMain.on('learn:open', () => {
 // Keep using it after the rename (a different name would start with no settings, ledger or keys).
 if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'Stock Monitor'));
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   dataFile = path.join(app.getPath('userData'), 'store.json');
   keysFile = path.join(app.getPath('userData'), 'keys.bin');
   loadData();
+  await loadKeys();
   // Serve the built web app from dist/ over app:// so it behaves like a normal site (stable origin, fetch and modules work).
   protocol.handle('app', (req) => {
     const u = new URL(req.url);
@@ -207,5 +276,7 @@ app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
-app.on('before-quit', () => { stream.shutdown(); if (saveTimer) { clearTimeout(saveTimer); writeData(); } });
+app.on('before-quit', (e) => {
+  if (wqN > 0 && !quitting) { quitting = true; e.preventDefault(); wq.finally(() => app.quit()); return; } // let a pending key save finish
+  stream.shutdown(); if (saveTimer) { clearTimeout(saveTimer); writeData(); } });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

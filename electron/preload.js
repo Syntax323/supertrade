@@ -8,6 +8,7 @@ const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 contextBridge.exposeInMainWorld('platform', {
   name: 'desktop',
+  titlebar: process.platform === 'win32',
   store: {
     get(k, d) { return k in data && data[k] !== null ? clone(data[k]) : d; },
     set(k, v) {
@@ -30,4 +31,5 @@ contextBridge.exposeInMainWorld('platform', {
     onStatus(cb) { ipcRenderer.on('stream:status', (_e, s) => cb(s)); },
   },
   fetchText(url) { return ipcRenderer.invoke('net:fetchText', String(url)); },
+  yahooSummary(sym) { return ipcRenderer.invoke('net:yahooSummary', String(sym)); },
 });

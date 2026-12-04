@@ -8,20 +8,26 @@
 </head>
 <body>
 <header id="top">
-  <div class="brand">SuperTrade<small id="sub">Alpaca paper account</small></div>
-  <div class="metric"><div class="l">Portfolio value</div><div class="v num" id="pv">—</div></div>
-  <div class="metric"><div class="l">Today</div><div class="v num" id="pd">—</div></div>
-  <div class="right"><div id="mkt" style="font-size:12px;white-space:nowrap"></div><div id="rpm" class="mu num" style="font-size:12px;white-space:nowrap" title="Alpaca REST requests made in the last 60 seconds (the live websocket is not counted)"></div><div id="status" role="status" aria-live="polite"></div><button class="btn" id="menubtn" aria-label="Menu" aria-haspopup="dialog" title="Menu">☰</button></div>
+  <div class="tbl">
+    <button class="ib" id="laybtn" aria-haspopup="menu" aria-expanded="false" title="Layouts: save, switch and manage tab layouts"><svg viewBox="0 0 20 20" class="ico"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M3 8h14M8 8v8"/></svg><svg viewBox="0 0 10 10" class="car"><path d="M2 3.5l3 3 3-3"/></svg></button>
+    <div class="tabstrip" id="tabstrip" role="tablist" aria-label="Open tabs"></div>
+    <button class="ib" id="tabnew" title="New tab: open a page or switch layout (Ctrl+T)" aria-label="New tab"><svg viewBox="0 0 20 20" class="ico"><path d="M10 4v12M4 10h12"/></svg></button>
+  </div>
+  <div class="tbr">
+    <div class="metric" title="Portfolio value"><div class="l">Portfolio value</div><div class="v num" id="pv">—</div></div>
+    <div class="metric"><div class="l">Today</div><div class="v num" id="pd">—</div></div>
+    <div id="mkt"></div>
+    <select id="splitsel" aria-label="Tab shown on the right" hidden></select>
+    <button class="ib" id="tradebtn" hidden title="Trade: open the trading panel (T)" aria-label="Trade"><svg viewBox="0 0 20 20" class="ico"><path d="M10 3v14M13.5 6.5C13 5.3 11.7 4.7 10 4.7c-2 0-3.4 1-3.4 2.4 0 3.2 7 1.5 7 5 0 1.5-1.5 2.4-3.6 2.4-1.8 0-3.2-.7-3.7-2"/></svg></button>
+    <button class="ib" id="splitbtn" title="Split: show two tabs side by side (S)" aria-label="Split"><svg viewBox="0 0 20 20" class="ico"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M10 4v12"/></svg></button>
+    <button class="ib" id="winbtn" title="Window: open this page in a new window, for another monitor (W)" aria-label="Window"><svg viewBox="0 0 20 20" class="ico"><rect x="3" y="7" width="10" height="9" rx="1.5"/><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4H16.5A1.5 1.5 0 0 1 18 5.5V12.5A1.5 1.5 0 0 1 16.5 14H13"/></svg></button>
+    <button class="ib" id="menubtn" aria-label="Menu" aria-haspopup="dialog" title="Menu: accounts, keys, settings and help"><svg viewBox="0 0 20 20" class="ico"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg></button>
+  </div>
+  <span id="sub" hidden></span>
 </header>
-<div class="tabs" role="tablist">
-  <button class="on" data-tab="holdings" role="tab">Holdings</button>
-  <button data-tab="charts" role="tab">Charts</button>
-  <button data-tab="heatmap" role="tab">Heatmap</button>
-  <button data-tab="news" role="tab">News</button>
-  <button data-tab="screener" role="tab">Screener</button>
-  <div class="tick" id="tick" hidden><span class="tlab">MOVERS</span><div class="tvp"><div class="ttrack" id="ttrack"></div></div></div>
-  <div class="tr"><select id="splitsel" aria-label="Tab shown on the right" hidden><option value="holdings">Holdings</option><option value="charts">Charts</option><option value="heatmap">Heatmap</option><option value="news">News</option><option value="screener">Screener</option></select><button class="splitbtn" id="tradebtn" hidden title="Trading panel (T)">$ Trade</button><button class="splitbtn" id="splitbtn" title="Show two tabs side by side">◫ Split</button><button class="splitbtn" id="winbtn" title="Open this page in a new window (for another monitor)">⧉ Window</button></div>
-</div>
+<div id="tickrow"><div class="tick" id="tick" hidden><span class="tlab">MOVERS</span><div class="tvp"><div class="ttrack" id="ttrack"></div></div></div></div>
+<div id="status" role="status" aria-live="polite" title="Click to dismiss"></div>
+<div id="laymenu" class="lmenu" role="menu" hidden></div>
 
 <main>
 <section class="pane on" id="t-holdings">
@@ -101,45 +107,58 @@
   <div class="hmleg"><span>−3%</span><i></i><span>+3%</span><span style="margin-left:14px" id="hmnote"></span></div>
 </section>
 
+<section class="pane" id="t-new"><div id="nw"></div></section>
+<section class="pane" id="t-co"><div id="co"></div></section>
+<section class="pane" id="t-cal"><div id="cal"></div></section>
+<section class="pane" id="t-docs"><iframe id="docsf" title="Documentation"></iframe></section>
+<section class="pane" id="t-learn"><iframe id="learnf" title="Learning guide"></iframe></section>
+
 <section class="pane" id="t-charts">
-  <div id="ctools" role="toolbar" aria-label="Chart tools">
-    <div class="dd"><button class="btn" id="dbtn" aria-haspopup="menu" aria-expanded="false"></button><div class="ddm" id="dmenu" role="menu" hidden></div></div>
-    <button class="btn on" id="dmag" title="Snap drawing points to the nearest bar's open, high, low or close">Magnet</button>
-    <button class="btn" id="dundo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="btn" id="dredo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-    <button class="btn" id="dclear" title="Remove every drawing on the selected chart's symbol">Clear drawings</button>
-    <button class="btn" id="ibtn" aria-haspopup="dialog" aria-expanded="false" title="Indicators for the selected chart"></button>
-    <span id="tinfo"></span>
-  </div>
-  <div class="panel" id="chartbox">
-    <div class="ch-head">
-      <div><div id="csym" style="font-size:16px;font-weight:700">Pick a symbol</div><div class="big num" id="cprice"></div></div>
-      <div class="ctl"><button class="btn" id="sbshow" title="Show the search panel" aria-label="Show the search panel">⇤ Search</button><button class="btn" id="mcgo" title="Multi-chart view (up to 20 charts)" aria-label="Multi-chart view">▦</button><div class="ranges" id="ctype"><button class="btn" data-t="line">Line</button><button class="btn" data-t="candle">Candles</button></div><div class="ranges" id="ivl"></div><div class="ranges" id="ranges"></div><button class="btn" id="cvreset" title="Reset view (R)" aria-label="Reset view">↺</button></div>
+  <div id="cmain">
+    <div class="cbar" id="cbar" role="toolbar" aria-label="Chart options">
+      <button class="tbb" id="sbshow" title="Search: find a symbol (Space)" aria-label="Search for a symbol"><svg viewBox="0 0 20 20" class="ico"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17"/></svg></button>
+      <i class="vsep"></i>
+      <div class="dd"><button class="tbb" id="ivlbtn" aria-haspopup="listbox" aria-expanded="false" title="Candle time: how much time each bar covers"><svg viewBox="0 0 20 20" class="ico"><path d="M6 3v3M6 14v3M4 6h4v8H4zM14 3v5M14 12v5M12 8h4v4h-4z"/></svg><span id="ivllab">Auto</span><svg viewBox="0 0 10 10" class="car"><path d="M2 3.5l3 3 3-3"/></svg></button><div class="ranges ddm ddp" id="ivl" role="listbox" hidden></div></div>
+      <div class="dd"><button class="tbb" id="rngbtn" aria-haspopup="listbox" aria-expanded="false" title="Time frame: how much history the chart shows"><span id="rnglab">6M</span><svg viewBox="0 0 10 10" class="car"><path d="M2 3.5l3 3 3-3"/></svg></button><div class="ranges ddm ddp" id="ranges" role="listbox" hidden></div></div>
+      <div class="ranges" id="ctype"><button class="tbb" data-t="line" title="Line: draw the closing prices as a line">Line</button><button class="tbb" data-t="candle" title="Candles: draw open, high, low and close for every bar">Candles</button></div>
+      <i class="vsep"></i>
+      <button class="tbb" id="ibtn" aria-haspopup="dialog" aria-expanded="false" title="Indicators: add or remove indicators on the selected chart"></button>
+      <i class="vsep"></i>
+      <select id="mclay" aria-label="Layout" title="Layout: how many charts to show"></select>
+      <button class="tbb" id="mcgo" title="Multi-chart: switch between one chart and up to 20 charts" aria-label="Multi-chart view"><span class="m1">▦ Multi</span><span class="m2">▢ Single</span></button>
+      <button class="tbb" id="cvreset" title="Reset view: zoom and pan back to the start (R)" aria-label="Reset view">↺</button>
+      <span id="tinfo"></span>
+      <button class="tbb on" id="sbpanel" aria-pressed="true" title="Holdings panel: show or hide your holdings list" aria-label="Holdings panel"><svg viewBox="0 0 20 20" class="ico"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12 4v12"/></svg></button>
     </div>
-    <div class="cvwrap"><canvas id="cv"></canvas></div>
-    <div class="stats" id="cstats"></div>
+    <div class="panel" id="chartbox">
+      <div class="cvwrap"><div class="cov"><span id="csym" role="link" tabindex="0" title="Company: open the company page (financials, analysis, news)"></span><span class="big num" id="cprice"></span></div><canvas id="cv"></canvas></div>
+      <div class="stats" id="cstats"></div>
+    </div>
+    <div id="mcwrap">
+      <div id="mcgrid"></div>
+      <datalist id="mcsyms"></datalist>
+    </div>
   </div>
   <aside class="panel">
-    <div class="qrow"><input id="q" placeholder="Search a company or symbol" aria-label="Search symbols" autocomplete="off"><button class="btn" id="sbmin" title="Minimize the search panel" aria-label="Minimize the search panel">⇥</button></div>
-    <div class="list" id="results"></div>
-    <div class="sub">Holdings</div>
+    <div class="qrow"><b class="sub" style="margin:0;flex:1">Holdings</b></div>
     <div class="list" id="side"></div>
   </aside>
-  <div id="mcwrap">
-    <div class="hmbar">
-      <button class="btn" id="mcback" title="Back to a single chart" aria-label="Back to a single chart">▢ Single chart</button>
-      <label style="flex-direction:row;align-items:center;gap:6px">Layout<select id="mclay"></select></label>
-      <label style="flex-direction:row;align-items:center;gap:6px">All charts<select id="mcallr" aria-label="Range for all charts"></select><select id="mcalli" aria-label="Candle time frame for all charts"></select><select id="mcalls" aria-label="Style for all charts"></select></label>
-      <span id="mctools"></span>
-    </div>
-    <div id="mcgrid"></div>
-    <datalist id="mcsyms"></datalist>
+  <div id="ctools" role="toolbar" aria-orientation="vertical" aria-label="Drawing tools">
+    <div id="dtools"></div>
+    <i class="dsep"></i>
+    <button class="dt on" id="dmag" title="Magnet: snap drawing points to the nearest bar's open, high, low or close" aria-label="Magnet"></button>
+    <button class="dt" id="dundo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 20 20" class="ico"><path d="M7 5L3.5 8.5 7 12M3.5 8.5H12a4 4 0 0 1 0 8H8"/></svg></button>
+    <button class="dt" id="dredo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 20 20" class="ico"><path d="M13 5l3.5 3.5L13 12M16.5 8.5H8a4 4 0 0 0 0 8h4"/></svg></button>
+    <button class="dt" id="dclear" title="Clear drawings: remove every drawing on the selected chart's symbol (X)" aria-label="Clear drawings"><svg viewBox="0 0 20 20" class="ico"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 10h6.6L14 6"/></svg></button>
   </div>
 </section>
 <div id="splitbar" role="separator" aria-orientation="vertical" aria-label="Resize the split panes" title="Drag to resize · double-click to reset"></div>
 </main>
+<div id="spot" hidden><div class="spbox" role="dialog" aria-label="Search symbols"><input id="sq" placeholder="Search a company or symbol" aria-label="Search symbols" autocomplete="off" spellcheck="false"><div id="sres" role="listbox"></div><div class="sphint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div id="menuback"></div>
 <div id="menu" role="dialog" aria-label="Menu">
   <div class="mhd"><b>Menu</b><button class="x" id="menux" aria-label="Close menu">✕</button></div>
+  <div class="mreq" title="Requests: Alpaca REST requests made in the last 60 seconds (the live websocket is not counted)"><span>API requests</span><b id="rpm" class="num"></b></div>
   <div class="msec"><h3>Accounts</h3><div id="accts"></div></div>
   <div class="msec led"><h3>Starting cash</h3>
     <div class="sub" style="margin:0">What your ledger started with. Cash is this plus deposits and dividends, minus purchases.</div>
@@ -154,10 +173,11 @@
     <label style="display:flex;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="mbell" style="width:auto"> Ring the opening and closing bell</label>
     <div class="mrow"><button class="btn" id="mbelltest">Test sound</button></div>
     <div class="sub" style="margin:0">Plays at 9:30 AM and 4:00 PM ET (1:00 PM on early-close days) while the app is open.</div></div>
+  <div class="msec"><h3>Company pages</h3><div class="sub" style="margin:0">Financials come from SEC EDGAR, which asks apps to identify themselves. An email address is optional and only added to those requests.</div><label>Contact email (optional)<input id="msecmail" type="email" autocomplete="off" spellcheck="false" placeholder="you@example.com"></label></div>
   <div class="msec"><h3>Another monitor</h3>
     <div class="sub" style="margin:0">Opens this page in a new window showing a tab that isn’t on screen. Each window polls Alpaca on its own, and only one can hold the live trade stream.</div>
     <div class="mrow"><button class="btn" id="menuwin">Open in a new window</button></div></div>
-  <div class="msec"><h3>Documentation</h3><div class="mrow"><button class="btn" id="menudocs">Open documentation</button></div><div class="mrow"><button class="btn" id="menulearn">Open learning guide</button></div></div>
+  <div class="msec"><h3>Documentation</h3><div class="mrow"><button class="btn" id="menudocs" title="Documentation: open it in its own window (D)">Open documentation</button></div><div class="mrow"><button class="btn" id="menulearn" title="Learning guide: open it in its own window (L)">Open learning guide</button></div></div>
 </div>
 <aside id="trade" hidden aria-label="Trading">
  <div id="ttop">
@@ -192,8 +212,13 @@
 </aside>
 <div id="imodal" hidden><div class="imbox" role="dialog" aria-label="Indicators">
   <div class="imhd"><b>Indicators</b><span id="itarget"></span><button class="x" id="imx" aria-label="Close">✕</button></div>
-  <div class="imbd"><div class="imcol"><div id="irows"></div></div><div class="imcol"><h4>On the chart</h4><div id="ilist"></div></div></div>
+  <div class="imsrch"><svg viewBox="0 0 20 20" class="ico"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><input id="isearch" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search indicators"></div>
+  <div class="imbd">
+    <nav class="imnav" id="inav" aria-label="Indicator categories"></nav>
+    <div class="imlist"><div class="imtabs"><span class="pill on">Indicators</span></div><div class="imhdr" id="ihdr">SCRIPT NAME</div><div id="irows"></div><div id="ilist" hidden></div></div>
+  </div>
 </div></div>
+<dialog id="namedlg"><form method="dialog" id="nameform"><h3 id="nametitle" style="margin:0 0 10px;font-size:15px"></h3><input id="nameinp" style="width:100%" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Name"><div class="mrow" style="margin-top:12px;justify-content:flex-end"><button class="btn" value="cancel" type="button" id="namecancel">Cancel</button><button class="btn pri" value="ok" id="nameok">Save</button></div></form></dialog>
 <dialog id="impdlg"></dialog>
 <script type="module" src="/src/main.js"></script>
 </body>
