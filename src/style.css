@@ -542,7 +542,7 @@ main.split #t-charts.on{grid-template-columns:46px minmax(0,1fr) 220px}
 #tinfo{margin-left:12px}
 #sbpanel{margin-left:auto}
 #t-charts.mcon #sbpanel{display:none}
-#spot{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:14vh}
+#spot{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:26vh}
 #spot[hidden]{display:none}
 .spbox{width:min(620px,92vw);background:#121212;border:1px solid #3a3a3a;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.7);overflow:hidden}
 #sq{width:100%;border:0;border-bottom:1px solid #2a2a2a;background:transparent;font-size:18px;padding:16px 18px;border-radius:0}

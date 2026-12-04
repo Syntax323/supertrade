@@ -1403,6 +1403,8 @@ async function showName(sym){
     set(!!st[key]);
     btn.onclick=()=>{const c=!body.hidden;set(c);st[key]=c;store.set('sm.collapsed',st);if(!c)requestAnimationFrame(()=>{drawPV();drawPie()})};
     head.prepend(btn);
+    head.style.cursor='pointer';
+    head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;btn.click()});
   });
 })();
 
