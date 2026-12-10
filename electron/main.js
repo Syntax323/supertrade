@@ -1,5 +1,5 @@
 // Electron main process: window, local file storage, encrypted key storage, direct network access.
-const { app, BrowserWindow, ipcMain, protocol, net, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, shell, safeStorage, dialog } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -245,6 +245,75 @@ ipcMain.on('docs:open', () => {
   w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'docs.html');
 });
 
+// Sentinel (the separate Ethereum wallet app), published as a GitHub release by its own repository.
+const SENTINEL_URL = 'https://github.com/Syntax323/Sentinel/releases/latest/download/';
+function sentinelDirs() {
+  return [
+    path.join(path.dirname(process.execPath), 'Sentinel'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Sentinel'),
+  ].filter(Boolean);
+}
+// Downloads sentinel.exe and checks it against the published sha256 file; keeps nothing if the check fails.
+// Tries each folder in turn (the install folder may not be writable). Returns the exe path, or throws.
+async function installSentinel(dirs) {
+  const crypto = require('crypto');
+  const get = async (name) => {
+    const r = await net.fetch(SENTINEL_URL + name);
+    if (!r.ok) throw new Error('GitHub answered ' + r.status + ' for ' + name);
+    return Buffer.from(await r.arrayBuffer());
+  };
+  const exe = await get('sentinel.exe');
+  const want = (await get('sentinel.exe.sha256')).toString('utf8').trim().split(/\s+/)[0].toLowerCase();
+  const have = crypto.createHash('sha256').update(exe).digest('hex');
+  if (!/^[0-9a-f]{64}$/.test(want) || want !== have) throw new Error('The download did not match its published checksum, so it was discarded.');
+  let lastErr = null;
+  for (const d of dirs) {
+    try {
+      fs.mkdirSync(d, { recursive: true });
+      const f = path.join(d, 'sentinel.exe'), tmp = f + '.part';
+      fs.writeFileSync(tmp, exe);
+      fs.renameSync(tmp, f);
+      return f;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('No folder to save it in.');
+}
+
+// Looks for Sentinel in the usual places; if it is missing, offers to download it from GitHub or locate it.
+ipcMain.handle('sentinel:open', async () => {
+  const exe = 'sentinel.exe';
+  const saved = data['sm.sentinelPath'];
+  const cands = [
+    saved,
+    ...sentinelDirs().map(d => path.join(d, exe)),
+    path.join(app.getAppPath(), '..', 'Sentinel', 'target', 'release', exe),
+    path.join(app.getAppPath(), '..', '..', 'Sentinel', 'target', 'release', exe),
+  ].filter(Boolean);
+  let found = cands.find(p => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } });
+  if (!found) {
+    const c = await dialog.showMessageBox({ type: 'question', title: 'Sentinel', message: 'Sentinel is not installed.',
+      detail: 'Download it from GitHub (checked against its published checksum), or point to a sentinel.exe you already have.',
+      buttons: ['Download from GitHub', 'Locate sentinel.exe...', 'Cancel'], defaultId: 0, cancelId: 2 });
+    if (c.response === 2) return { canceled: true };
+    if (c.response === 0) {
+      try { found = await installSentinel(sentinelDirs()); }
+      catch (e) { return { err: 'Could not download Sentinel: ' + e.message }; }
+    } else {
+      const r = await dialog.showOpenDialog({ title: 'Find Sentinel (sentinel.exe)', properties: ['openFile'], filters: [{ name: 'Sentinel', extensions: ['exe'] }] });
+      if (r.canceled || !r.filePaths[0]) return { canceled: true };
+      found = r.filePaths[0];
+    }
+  }
+  if (found !== saved) { data['sm.sentinelPath'] = found; queueWrite(); }
+  try {
+    const { spawn } = require('child_process');
+    const c = spawn(found, [], { detached: true, stdio: 'ignore', cwd: path.dirname(found) });
+    c.on('error', () => {});
+    c.unref();
+    return { ok: true };
+  } catch (e) { return { err: 'Could not start Sentinel: ' + e.message }; }
+});
+
 // One Learning window, same behaviour as the docs window.
 let learnWin = null;
 ipcMain.on('learn:open', () => {
@@ -260,6 +329,12 @@ ipcMain.on('learn:open', () => {
 if (app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'Stock Monitor'));
 
 app.whenReady().then(async () => {
+  // Run by the installer when "Also install Sentinel" is ticked: download it next to this app, then exit.
+  if (process.argv.includes('--install-sentinel')) {
+    try { await installSentinel([sentinelDirs()[0]]); app.exit(0); }
+    catch (e) { console.error(e.message); app.exit(1); }
+    return;
+  }
   dataFile = path.join(app.getPath('userData'), 'store.json');
   keysFile = path.join(app.getPath('userData'), 'keys.bin');
   loadData();

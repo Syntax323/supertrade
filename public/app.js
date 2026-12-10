@@ -2994,6 +2994,7 @@ function openLearnWin(){if(PLAT.openLearn){PLAT.openLearn();return}const w=windo
 function openDocsWin(){if(PLAT.openDocs){PLAT.openDocs();return}const w=window.open('docs.html','docs','popup=yes,width=980,height=900');if(w&&w.focus)w.focus()}
 $('#menulearn').onclick=()=>{menuOpen(false);openLearnWin()};
 $('#menudocs').onclick=()=>{menuOpen(false);openDocsWin()};
+if(PLAT.openSentinel){$('#menusentsec').style.display='';$('#menusent').onclick=async()=>{menuOpen(false);try{const r=await PLAT.openSentinel();if(r&&r.err)status(r.err);else if(r&&r.canceled)status('')}catch(e){status('Could not open Sentinel: '+e.message)}}}
 /* Docs and Learn are pages in frames. Keys pressed inside a frame are passed up so the hotkeys keep working. */
 function frameOn(){[['docs','docs.html'],['learn','learn.html']].forEach(([k,u])=>{const f=$('#'+k+'f');if(f&&!f.getAttribute('src')&&(S.tab===k||(S.split&&S.tab2===k)))f.src=u})}
 window.addEventListener('message',e=>{

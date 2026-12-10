@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('platform', {
     setSlot(s, k) { return ipcRenderer.sendSync('keys:setSlot', String(s), k ? { id: k.id, secret: k.secret } : null); },
   },
   openDocs() { ipcRenderer.send('docs:open'); },
+  openSentinel() { return ipcRenderer.invoke('sentinel:open'); },
   openLearn() { ipcRenderer.send('learn:open'); },
   stream: {
     want(list) { ipcRenderer.send('stream:want', list); },
