@@ -2,6 +2,8 @@
 ; The page offers Sentinel, the separate Ethereum wallet app. If ticked, the freshly installed SuperTrade is run once
 ; with --install-sentinel: it downloads sentinel.exe from Sentinel's latest GitHub release, checks it against the
 ; published sha256 file, and saves it in a Sentinel folder inside the install folder.
+; This file is included BEFORE electron-builder's template loads MUI2, so anything that uses MUI macros lives
+; inside the customPageAfterChangeDir macro (expanded later, after MUI2 is loaded).
 !ifndef BUILD_UNINSTALLER
 !include nsDialogs.nsh
 !include LogicLib.nsh
@@ -11,28 +13,28 @@ Var SentinelWant
 
 !macro customPageAfterChangeDir
   Page custom SentinelPageCreate SentinelPageLeave
+
+  Function SentinelPageCreate
+    ${If} ${Silent}
+      Abort
+    ${EndIf}
+    !insertmacro MUI_HEADER_TEXT "Optional components" "Choose what to install alongside SuperTrade."
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+      Abort
+    ${EndIf}
+    ${NSD_CreateCheckbox} 0 8u 100% 12u "Also install Sentinel (Ethereum wallet)"
+    Pop $SentinelChk
+    ${NSD_CreateLabel} 12u 26u 95% 48u "Sentinel is a separate app with its own saved wallet. It is downloaded from its GitHub page during setup (an internet connection is needed), checked against its published checksum, and saved in a Sentinel folder inside the SuperTrade folder. You can also add it later from SuperTrade's menu."
+    Pop $0
+    nsDialogs::Show
+  FunctionEnd
+
+  Function SentinelPageLeave
+    ${NSD_GetState} $SentinelChk $SentinelWant
+  FunctionEnd
 !macroend
-
-Function SentinelPageCreate
-  ${If} ${Silent}
-    Abort
-  ${EndIf}
-  !insertmacro MUI_HEADER_TEXT "Optional components" "Choose what to install alongside SuperTrade."
-  nsDialogs::Create 1018
-  Pop $0
-  ${If} $0 == error
-    Abort
-  ${EndIf}
-  ${NSD_CreateCheckbox} 0 8u 100% 12u "Also install Sentinel (Ethereum wallet)"
-  Pop $SentinelChk
-  ${NSD_CreateLabel} 12u 26u 95% 48u "Sentinel is a separate app with its own saved wallet. It is downloaded from its GitHub page during setup (an internet connection is needed), checked against its published checksum, and saved in a Sentinel folder inside the SuperTrade folder. You can also add it later from SuperTrade's menu."
-  Pop $0
-  nsDialogs::Show
-FunctionEnd
-
-Function SentinelPageLeave
-  ${NSD_GetState} $SentinelChk $SentinelWant
-FunctionEnd
 
 !macro customInstall
   ${If} $SentinelWant == "1"
