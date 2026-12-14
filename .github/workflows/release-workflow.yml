@@ -33,6 +33,12 @@ jobs:
           fi
           echo "ver=$next" >> "$GITHUB_OUTPUT"
       - run: npm version ${{ steps.v.outputs.ver }} --no-git-tag-version --allow-same-version
+      # electron-builder does not create the tag, and GitHub refuses a published release without one.
+      - name: Create tag
+        shell: bash
+        run: |
+          git tag "v${{ steps.v.outputs.ver }}"
+          git push origin "v${{ steps.v.outputs.ver }}"
       - run: npx vite build
       - name: Build and publish
         run: npx electron-builder --win nsis portable --publish always
