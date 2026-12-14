@@ -1,0 +1,40 @@
+# Builds the Windows installer and publishes it as a GitHub release with the next version number (1.0.0, 1.1.0, ...).
+# The installed desktop app checks these releases and updates itself (electron-updater reads latest.yml from the release).
+# Runs on every push to main, or by hand from the Actions tab (Run workflow).
+name: Release desktop app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+
+      - name: Next version
+        id: v
+        shell: bash
+        run: |
+          last=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$last" ]; then next="1.0.0"
+          else
+            n=${last#v}; major=${n%%.*}; rest=${n#*.}; minor=${rest%%.*}
+            next="$major.$((minor+1)).0"
+          fi
+          echo "ver=$next" >> "$GITHUB_OUTPUT"
+      - run: npm version ${{ steps.v.outputs.ver }} --no-git-tag-version --allow-same-version
+      - run: npx vite build
+      - name: Build and publish
+        run: npx electron-builder --win nsis portable --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

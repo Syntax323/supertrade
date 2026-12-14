@@ -2994,6 +2994,12 @@ function openLearnWin(){if(PLAT.openLearn){PLAT.openLearn();return}const w=windo
 function openDocsWin(){if(PLAT.openDocs){PLAT.openDocs();return}const w=window.open('docs.html','docs','popup=yes,width=980,height=900');if(w&&w.focus)w.focus()}
 $('#menulearn').onclick=()=>{menuOpen(false);openLearnWin()};
 $('#menudocs').onclick=()=>{menuOpen(false);openDocsWin()};
+if(PLAT.update){$('#menuupsec').style.display='';let lastUp='';
+  const upRender=u=>{const t={dev:'Updates are off while running from source.',portable:'The portable exe cannot update itself. Use the installer version for automatic updates.',unavailable:'Updater not available.',idle:'Not checked yet.',checking:'Checking for updates...',current:'You are up to date.',downloading:'Downloading '+(u.version||'update')+(u.pct?' ('+u.pct+'%)':'')+'...',ready:'Version '+u.version+' is ready. It installs when you close the app, or restart now.',error:'Could not check: '+(u.err||'unknown error')}[u.state]||'';
+    $('#upst').textContent='SuperTrade '+u.current+' | '+t;$('#upins').style.display=u.state==='ready'?'':'none';$('#upchk').disabled=!['idle','current','error'].includes(u.state);
+    if(u.state==='ready'&&lastUp!=='ready')status('Update '+u.version+' downloaded. Open the Menu to restart and install.');lastUp=u.state};
+  PLAT.update.get().then(upRender);PLAT.update.onState(upRender);
+  $('#upchk').onclick=()=>PLAT.update.check().then(upRender);$('#upins').onclick=()=>PLAT.update.install()}
 if(PLAT.openSentinel){$('#menusentsec').style.display='';$('#menusent').onclick=async()=>{menuOpen(false);try{const r=await PLAT.openSentinel();if(r&&r.err)status(r.err);else if(r&&r.canceled)status('')}catch(e){status('Could not open Sentinel: '+e.message)}}}
 /* Docs and Learn are pages in frames. Keys pressed inside a frame are passed up so the hotkeys keep working. */
 function frameOn(){[['docs','docs.html'],['learn','learn.html']].forEach(([k,u])=>{const f=$('#'+k+'f');if(f&&!f.getAttribute('src')&&(S.tab===k||(S.split&&S.tab2===k)))f.src=u})}

@@ -2,6 +2,7 @@
   "name": "stock-monitor",
   "version": "0.1.0",
   "description": "Stock monitor for Alpaca: desktop app and web version from one codebase",
+  "author": "Syntax323",
   "main": "electron/main.js",
   "private": true,
   "scripts": {
@@ -12,6 +13,9 @@
     "start": "vite build && electron .",
     "dist": "vite build && electron-builder --win",
     "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",
@@ -42,7 +46,19 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Syntax323",
+        "repo": "supertrade",
+        "releaseType": "release"
+      }
+    ],
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
     }
   }
 }

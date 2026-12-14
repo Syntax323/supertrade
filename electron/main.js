@@ -245,12 +245,41 @@ ipcMain.on('docs:open', () => {
   w.loadURL((DEV_URL ? DEV_URL.replace(/\/?$/, '/') : 'app://local/') + 'docs.html');
 });
 
+/* ---------- auto-update from GitHub releases (installed app only) ---------- */
+const UP = { state: 'idle', version: null, pct: 0, err: null, current: app.getVersion() };
+let autoUpdater = null;
+function upSend() { for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('update:state', UP); } catch (_) {} } }
+function upSet(patch) { Object.assign(UP, patch); upSend(); }
+function upCheck() {
+  if (!autoUpdater || UP.state === 'checking' || UP.state === 'downloading' || UP.state === 'ready') return;
+  upSet({ state: 'checking', err: null });
+  autoUpdater.checkForUpdates().catch(e => upSet({ state: 'error', err: String((e && e.message) || e).split('\n')[0].slice(0, 160) }));
+}
+function initUpdater() {
+  if (!app.isPackaged) { UP.state = 'dev'; return; }
+  if (process.env.PORTABLE_EXECUTABLE_DIR) { UP.state = 'portable'; return; } // the portable exe cannot replace itself
+  try { ({ autoUpdater } = require('electron-updater')); } catch (e) { UP.state = 'unavailable'; return; }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true; // a downloaded update also installs when the app is closed
+  autoUpdater.on('update-available', i => upSet({ state: 'downloading', version: i.version, pct: 0 }));
+  autoUpdater.on('update-not-available', () => upSet({ state: 'current' }));
+  autoUpdater.on('download-progress', p => upSet({ state: 'downloading', pct: Math.round(p.percent || 0) }));
+  autoUpdater.on('update-downloaded', i => upSet({ state: 'ready', version: i.version, pct: 100 }));
+  autoUpdater.on('error', e => upSet({ state: 'error', err: String((e && e.message) || e).split('\n')[0].slice(0, 160) }));
+  setTimeout(upCheck, 8000); // let the window open first
+  setInterval(upCheck, 6 * 3600 * 1000);
+}
+ipcMain.handle('update:get', () => UP);
+ipcMain.handle('update:check', () => { upCheck(); return UP; });
+ipcMain.handle('update:install', () => { if (autoUpdater && UP.state === 'ready') autoUpdater.quitAndInstall(true, true); });
+
 // Sentinel (the separate Ethereum wallet app), published as a GitHub release by its own repository.
 const SENTINEL_URL = 'https://github.com/Syntax323/Sentinel/releases/latest/download/';
 function sentinelDirs() {
+  // The per-user folder comes first: app updates replace the install folder, which would wipe a Sentinel saved there.
   return [
-    path.join(path.dirname(process.execPath), 'Sentinel'),
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Sentinel'),
+    path.join(path.dirname(process.execPath), 'Sentinel'),
   ].filter(Boolean);
 }
 // Downloads sentinel.exe and checks it against the published sha256 file; keeps nothing if the check fails.
@@ -349,6 +378,7 @@ app.whenReady().then(async () => {
     return net.fetch(pathToFileURL(file).toString());
   });
   createWindow();
+  initUpdater();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 app.on('before-quit', (e) => {

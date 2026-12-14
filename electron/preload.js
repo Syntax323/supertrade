@@ -25,6 +25,12 @@ contextBridge.exposeInMainWorld('platform', {
   },
   openDocs() { ipcRenderer.send('docs:open'); },
   openSentinel() { return ipcRenderer.invoke('sentinel:open'); },
+  update: {
+    get() { return ipcRenderer.invoke('update:get'); },
+    check() { return ipcRenderer.invoke('update:check'); },
+    install() { return ipcRenderer.invoke('update:install'); },
+    onState(cb) { ipcRenderer.on('update:state', (_e, u) => cb(u)); },
+  },
   openLearn() { ipcRenderer.send('learn:open'); },
   stream: {
     want(list) { ipcRenderer.send('stream:want', list); },
